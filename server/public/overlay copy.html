@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Master Cricket Broadcast Pro (GSAP HD)</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Rajdhani:wght@700&family=Teko:wght@600;700&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', system-ui, sans-serif; }
+    html, body {
+      width: 1920px; height: 1080px;
+      background: #020617;
+      overflow: hidden; color: #f8fafc;
+    }
+    .num { font-family: 'Teko', sans-serif; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+    .tech { font-family: 'Rajdhani', sans-serif; }
+
+    .layout {
+      width: 100%; height: 100%;
+      display: grid;
+      grid-template-rows: 174px 52px 56px 1fr 54px;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(14, 165, 233, 0.2), transparent 45%),
+        radial-gradient(circle at 82% 100%, rgba(225, 29, 72, 0.18), transparent 45%),
+        #020617;
+    }
+
+    /* ================= 1. TOP DUAL-TEAM HEADER ================= */
+    .top-header {
+      display: grid; grid-template-columns: 1fr 380px 1fr;
+      border-bottom: 3px solid #38bdf8;
+      box-shadow: 0 10px 35px rgba(0,0,0,0.6);
+      position: relative; z-index: 10;
+    }
+    .team-panel {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 34px; position: relative; overflow: hidden;
+    }
+    .team-panel::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, transparent 45%);
+      pointer-events: none;
+    }
+    .team-left { background: linear-gradient(135deg, #b91c1c, #7f1d1d 55%, #450a0a); }
+    .team-right { background: linear-gradient(135deg, #047857, #065f46 55%, #022c22); flex-direction: row-reverse; text-align: right; }
+
+    .flag-circle {
+      width: 120px; height: 120px; border-radius: 50%; object-fit: cover;
+      border: 4px solid rgba(255,255,255,0.92); background: #0f172a;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.7); flex-shrink: 0;
+    }
+    .team-label {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 32px; font-weight: 800; letter-spacing: 3px; color: #fde047;
+      line-height: 1; text-shadow: 0 3px 10px rgba(0,0,0,0.5);
+    }
+    .big-score {
+      font-size: 114px; font-weight: 700; line-height: 0.82; display: inline-block;
+      text-shadow: 0 6px 20px rgba(0,0,0,0.55); margin-top: 4px;
+    }
+    .ov-pill {
+      display: inline-block; background: linear-gradient(180deg, #facc15, #eab308);
+      color: #090d16; font-size: 34px; font-weight: 700; line-height: 1;
+      padding: 5px 14px 2px; border-radius: 9px; margin-left: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .prev-inn { font-size: 24px; font-weight: 800; color: #e2e8f0; margin-top: 4px; }
+
+    .event-center {
+      background: radial-gradient(circle at 50% 50%, #0f172a, #020617);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-left: 3px solid rgba(56, 189, 248, 0.35);
+      border-right: 3px solid rgba(56, 189, 248, 0.35);
+    }
+    .event-text {
+      font-family: 'Teko', sans-serif;
+      font-size: 112px; font-weight: 700; color: #f8fafc;
+      text-transform: uppercase; letter-spacing: 3px; line-height: 0.85; text-align: center;
+      text-shadow: 0 6px 24px rgba(56, 189, 248, 0.35);
+    }
+    .event-text.ev-4 { color: #38bdf8; text-shadow: 0 0 30px rgba(56, 189, 248, 0.7); }
+    .event-text.ev-6 { color: #d8b4fe; text-shadow: 0 0 30px rgba(192, 132, 252, 0.8); }
+    .event-text.ev-W { color: #f87171; font-size: 74px; text-shadow: 0 0 30px rgba(239, 68, 68, 0.8); }
+    .event-text.ev-over { color: #fde047; font-size: 82px; }
+
+    /* ================= 2. SUB-BAR ================= */
+    .sub-bar {
+      background: linear-gradient(90deg, #064e3b, #059669, #064e3b);
+      display: grid; grid-template-columns: 390px 1fr 600px;
+      align-items: center; padding: 0 30px;
+      font-size: 25px; font-weight: 800; letter-spacing: 0.4px;
+      border-bottom: 2px solid rgba(255,255,255,0.22);
+      text-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+
+    /* ================= 3. OVERS TIMELINE STRIP ================= */
+    .timeline-bar {
+      background: #0a1020; display: flex; align-items: center; gap: 22px;
+      padding: 0 30px; border-bottom: 2px solid rgba(56, 189, 248, 0.2); overflow: hidden;
+    }
+    .tl-badge {
+      background: linear-gradient(135deg, #0284c7, #1d4ed8);
+      padding: 6px 14px; border-radius: 8px;
+      font-size: 16px; font-weight: 900; letter-spacing: 1.5px; color: #ffffff;
+    }
+    .tl-group { display: flex; align-items: center; gap: 8px; }
+    .tl-ov { font-size: 19px; font-weight: 800; color: #94a3b8; }
+    .ball {
+      min-width: 38px; height: 38px; border-radius: 9px; padding: 0 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 18px; background: #1e293b; border: 1.5px solid #475569;
+    }
+    .b-4 { background: #0284c7; border-color: #7dd3fc; box-shadow: 0 0 12px rgba(56,189,248,0.45); }
+    .b-6 { background: #7c3aed; border-color: #d8b4fe; box-shadow: 0 0 12px rgba(192,132,252,0.5); }
+    .b-W { background: #dc2626; border-color: #fca5a5; box-shadow: 0 0 12px rgba(239,68,68,0.5); }
+    .tl-tot { font-size: 21px; font-weight: 900; color: #fde047; margin-left: 4px; }
+
+    /* ================= 4. MASTER WORKSPACE ================= */
+    .workspace {
+      display: grid; grid-template-columns: 1fr 420px;
+      gap: 14px; padding: 12px 16px; min-height: 0;
+    }
+    .main-board {
+      display: grid; grid-template-rows: 292px 1fr; gap: 14px; min-height: 0;
+    }
+
+    /* Middle Row: Bigger Batters + Projected Score */
+    .mid-row { display: grid; grid-template-columns: 1fr 300px 1fr; gap: 14px; }
+
+    .batter-card {
+      background: linear-gradient(135deg, #3b0764 0%, #1e1b4b 55%, #0f172a 100%);
+      border: 2px solid rgba(255,255,255,0.18); border-radius: 18px;
+      display: grid; grid-template-columns: 196px 1fr; overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 12px 30px rgba(0,0,0,0.45);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .batter-card.strike {
+      background: linear-gradient(135deg, #7f1d1d 0%, #312e81 60%, #0f172a 100%);
+      border: 2.5px solid #facc15;
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.3), inset 0 1px 0 rgba(255,255,255,0.25);
+    }
+    .p-photo-box {
+      position: relative;
+      background: radial-gradient(circle at 50% 30%, #334155, #090d16 80%);
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      overflow: hidden;
+    }
+    .p-face { width: 168px; position: relative; z-index: 2; margin-bottom: -52px; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.6)); }
+    .p-jersey { width: 192px; position: relative; z-index: 1; }
+
+    .batter-info { padding: 14px 20px; display: flex; flex-direction: column; justify-content: space-between; }
+    .b-tag {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 17px; font-weight: 800; color: #fde047; letter-spacing: 2px;
+    }
+    .b-name {
+      font-size: 34px; font-weight: 900; line-height: 1.05; color: #ffffff;
+      text-shadow: 0 3px 10px rgba(0,0,0,0.5);
+    }
+    .b-score { font-size: 76px; font-weight: 700; color: #fde047; line-height: 0.85; }
+    .b-stats {
+      background: rgba(0,0,0,0.48); border: 1px solid rgba(255,255,255,0.1);
+      padding: 8px 14px; border-radius: 10px;
+      display: flex; justify-content: space-between; font-size: 20px; font-weight: 800; color: #f1f5f9;
+    }
+
+    .proj-box {
+      background: linear-gradient(180deg, #0f172a, #020617);
+      border: 2px solid rgba(56, 189, 248, 0.45); border-radius: 18px;
+      padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; text-align: center;
+      box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.35), 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .proj-main { font-size: 102px; font-weight: 700; color: #ffffff; line-height: 0.82; }
+    .proj-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .proj-cell {
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.1);
+      padding: 6px 4px; border-radius: 10px;
+    }
+
+    /* Bottom Row: Bigger Readable Tables + Bigger Bowler */
+    .bot-row { display: grid; grid-template-columns: 1fr 355px 1fr; gap: 14px; min-height: 0; }
+    .mini-card {
+      background: rgba(15, 23, 42, 0.94); border: 2px solid rgba(255,255,255,0.16);
+      border-radius: 18px; overflow: hidden; display: flex; flex-direction: column;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+    }
+    .mini-head {
+      background: linear-gradient(90deg, #166534, #15803d, #166534);
+      padding: 8px 14px; font-family: 'Rajdhani', sans-serif;
+      font-size: 20px; font-weight: 800; letter-spacing: 2px; text-align: center;
+    }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 20px; }
+    .mini-table th {
+      padding: 8px 10px; color: #94a3b8; font-size: 15px; font-weight: 800;
+      border-bottom: 1.5px solid rgba(255,255,255,0.14); text-align: right;
+    }
+    .mini-table th:first-child, .mini-table td:first-child { text-align: left; }
+    .mini-table td {
+      padding: 9px 10px; font-weight: 800;
+      border-bottom: 1px solid rgba(255,255,255,0.07); text-align: right;
+    }
+    .mini-table tr.active-row { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
+
+    .bowler-center {
+      background: linear-gradient(135deg, #065f46, #064e3b 65%, #022c22);
+      border: 2px solid rgba(74, 222, 128, 0.4); border-radius: 18px;
+      display: grid; grid-template-columns: 155px 1fr; overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 12px 30px rgba(0,0,0,0.45);
+    }
+
+    /* ================= RIGHT VISUAL SIDEBAR ================= */
+    .visual-sidebar { display: grid; grid-template-rows: 348px 1fr; gap: 14px; min-height: 0; }
+    .side-widget {
+      background: rgba(9, 13, 24, 0.96); border: 2px solid rgba(56, 189, 248, 0.42);
+      border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; position: relative;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    }
+    .side-widget-head {
+      background: linear-gradient(90deg, #0f172a, #1e293b);
+      padding: 8px 14px; display: flex; justify-content: space-between; align-items: center;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 17px; font-weight: 800; letter-spacing: 1.8px; color: #38bdf8;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .ww-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 10px; }
+    .ww-legend { display: flex; gap: 16px; font-size: 15px; font-weight: 800; color: #e2e8f0; margin-top: 4px; }
+    .ww-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+
+    /* ================= 5. BOTTOM TICKER ================= */
+    .ticker-wrap {
+      background: #020617; border-top: 2.5px solid #facc15;
+      display: flex; align-items: center; overflow: hidden; white-space: nowrap;
+    }
+    .ticker-tag {
+      background: linear-gradient(90deg, #dc2626, #b91c1c);
+      padding: 0 24px; height: 100%; display: flex; align-items: center;
+      font-family: 'Rajdhani', sans-serif; font-size: 22px; font-weight: 800; letter-spacing: 1.5px; z-index: 2;
+    }
+    .ticker-track {
+      display: inline-block; padding-left: 100%;
+      font-size: 24px; font-weight: 800; color: #fde047;
+      animation: marquee 28s linear infinite;
+    }
+    @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+    /* ================= GSAP POPUPS & STINGER ================= */
+    .popup-backdrop {
+      position: fixed; inset: 174px 0 54px 0;
+      background: rgba(2, 6, 23, 0.9); backdrop-filter: blur(12px);
+      display: none; align-items: center; justify-content: center; z-index: 500;
+    }
+    .popup-box { will-change: transform, opacity; }
+    .pship-card {
+      width: 1540px; background: linear-gradient(135deg, #0f172a, #1e1b4b);
+      border: 3px solid #38bdf8; border-radius: 26px; padding: 40px 52px;
+      display: grid; grid-template-columns: 1fr 290px 1fr; align-items: center; gap: 32px;
+      box-shadow: 0 30px 90px rgba(0,0,0,0.88);
+    }
+    .pship-ring {
+      width: 250px; height: 250px; border-radius: 50%; margin: auto;
+      background: conic-gradient(#ef4444 0% 50%, #facc15 50% 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pship-inner {
+      width: 192px; height: 192px; border-radius: 50%; background: #090d16;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .spotlight-card {
+      width: 1680px; max-height: 790px;
+      background: linear-gradient(135deg, #0b1630, #020617);
+      border: 3px solid #facc15; border-radius: 26px; overflow: hidden;
+      display: grid; grid-template-columns: 360px 1fr;
+      box-shadow: 0 30px 90px rgba(0,0,0,0.92);
+    }
+    .sp-left {
+      background: linear-gradient(180deg, #172554, #090d16);
+      border-right: 2px solid rgba(255,255,255,0.12);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px;
+    }
+    .sp-right {
+      padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; overflow: hidden;
+    }
+    .sp-meta-row {
+      display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 6px;
+    }
+    .sp-pill {
+      background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc; padding: 4px 12px; border-radius: 999px; font-size: 16px; font-weight: 800;
+    }
+    .sp-pill.rank {
+      background: rgba(250, 204, 21, 0.16); border-color: #facc15; color: #fde047;
+    }
+    .rf-row {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+    }
+    .rf-chip {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px; padding: 8px 6px; text-align: center;
+    }
+    .career-table {
+      width: 100%; border-collapse: collapse; font-size: 17px;
+      background: rgba(255,255,255,0.03); border-radius: 12px; overflow: hidden;
+    }
+    .career-table th {
+      background: rgba(30, 41, 59, 0.9); color: #94a3b8;
+      padding: 7px 10px; font-size: 14px; font-weight: 800; text-align: right;
+    }
+    .career-table th:first-child, .career-table td:first-child { text-align: left; color: #38bdf8; }
+    .career-table td {
+      padding: 7px 10px; font-weight: 800; text-align: right;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .career-table td.hl { color: #fde047; }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 24px; }
+    .stat-box {
+      background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+      padding: 18px; border-radius: 16px; text-align: center;
+    }
+    .summary-card {
+      width: 1600px; background: linear-gradient(135deg, #0f172a, #020617);
+      border: 3px solid #38bdf8; border-radius: 26px; padding: 34px 44px;
+      box-shadow: 0 30px 90px rgba(0,0,0,0.92);
+    }
+
+    #gsap-stinger {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      pointer-events: none; z-index: 9999; visibility: hidden; opacity: 0;
+    }
+    .stinger-ribbon {
+      padding: 36px 140px; border-radius: 24px; text-align: center;
+      border-top: 5px solid rgba(255,255,255,0.8); border-bottom: 5px solid rgba(255,255,255,0.8);
+      box-shadow: 0 35px 110px rgba(0,0,0,0.92); transform: skewX(-10deg);
+    }
+    .stinger-title {
+      font-family: 'Teko', sans-serif; font-size: 148px; font-weight: 700;
+      letter-spacing: 6px; line-height: 0.85; text-shadow: 0 8px 25px rgba(0,0,0,0.55); transform: skewX(10deg);
+    }
+    .stinger-sub {
+      margin-top: 8px; font-size: 32px; font-weight: 800; letter-spacing: 2px;
+      color: #fef08a; transform: skewX(10deg); text-transform: uppercase;
+    }
+    .ev-FOUR { background: linear-gradient(135deg, #0369a1, #2563eb, #0284c7); }
+    .ev-SIX { background: linear-gradient(135deg, #6d28d9, #db2777, #9333ea); }
+    .ev-WICKET { background: linear-gradient(135deg, #991b1b, #ef4444, #7f1d1d); }
+    .ev-MILESTONE { background: linear-gradient(135deg, #b45309, #eab308, #ca8a04); }
+    .ev-FREEHIT { background: linear-gradient(135deg, #0f766e, #10b981, #047857); }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- 1. TOP HEADER -->
+    <div class="top-header">
+      <div class="team-panel team-left">
+        <img id="t1-flag" class="flag-circle" src="" referrerpolicy="no-referrer" />
+        <div>
+          <div class="team-label" id="t1-name">IND</div>
+          <div style="display:flex; align-items:baseline;">
+            <span class="big-score num" id="t1-score">0/0</span>
+            <span class="ov-pill num" id="t1-overs">0.0</span>
+          </div>
+          <div class="prev-inn" id="t1-prev"></div>
+        </div>
+      </div>
+
+      <div class="event-center">
+        <div id="center-event" class="event-text">LIVE</div>
+      </div>
+
+      <div class="team-panel team-right">
+        <img id="t2-flag" class="flag-circle" src="" referrerpolicy="no-referrer" />
+        <div>
+          <div class="team-label" id="t2-name">OPP</div>
+          <div class="big-score num" id="t2-score" style="font-size:78px;">BOWL</div>
+          <div class="prev-inn" id="t2-prev"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. SUB-BAR -->
+    <div class="sub-bar">
+      <div id="sub-crr">CRR: 0.00</div>
+      <div id="sub-pship" style="text-align:center; color:#fde047;">P'SHIP: --</div>
+      <div id="sub-status" style="text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">LIVE MATCH</div>
+    </div>
+
+    <!-- 3. TIMELINE -->
+    <div class="timeline-bar" id="timeline-bar">
+      <span class="tl-badge">TIMELINE</span>
+    </div>
+
+    <!-- 4. MASTER WORKSPACE -->
+    <div class="workspace">
+      <div class="main-board">
+        <div class="mid-row">
+          <div id="bat1-card" class="batter-card"></div>
+          <div class="proj-box">
+            <div class="tech" style="font-size:20px; font-weight:800; color:#38bdf8; letter-spacing:2px;">PROJECTED SCORE</div>
+            <div class="proj-main num" id="proj-main">--</div>
+            <div style="font-size:15px; font-weight:700; color:#94a3b8;" id="proj-sub">AT CURRENT RUN RATE</div>
+            <div class="proj-grid" id="proj-grid"></div>
+          </div>
+          <div id="bat2-card" class="batter-card"></div>
+        </div>
+
+        <div class="bot-row">
+          <div class="mini-card">
+            <div class="mini-head">BATTING SCORECARD</div>
+            <table class="mini-table">
+              <thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+              <tbody id="mini-bat-body"></tbody>
+            </table>
+          </div>
+          <div class="bowler-center" id="bowler-card"></div>
+          <div class="mini-card">
+            <div class="mini-head">BOWLING SCORECARD</div>
+            <table class="mini-table">
+              <thead><tr><th>Bowler</th><th>O</th><th>M</th><th>R</th><th>W</th><th>ECO</th></tr></thead>
+              <tbody id="mini-bowl-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT SIDEBAR: SCORE-REACTIVE PITCH CAM + WAGON WHEEL -->
+      <div class="visual-sidebar">
+        <div class="side-widget">
+          <div class="side-widget-head">
+            <span>LIVE PITCH CAM</span>
+            <span style="color:#4ade80;">● LIVE</span>
+          </div>
+          <canvas id="mini-stadium" width="416" height="306" style="width:100%; height:100%; display:block;"></canvas>
+        </div>
+
+        <div class="side-widget" id="ww-widget">
+          <div class="side-widget-head">
+            <span>WAGON WHEEL</span>
+            <span id="ww-count" style="color:#fde047;">0 SHOTS</span>
+          </div>
+          <div class="ww-body">
+            <svg viewBox="0 0 300 300" width="268" height="268">
+              <circle cx="150" cy="150" r="140" fill="#14532d" stroke="#22c55e" stroke-width="3" />
+              <circle cx="150" cy="150" r="108" fill="#166534" opacity="0.5" />
+              <circle cx="150" cy="150" r="68" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-dasharray="5 5" />
+              <rect x="143" y="124" width="14" height="52" rx="3" fill="#d6b48c" stroke="#a16207" stroke-width="1" />
+              <g id="ww-lines"></g>
+              <circle cx="150" cy="150" r="4" fill="#ffffff" />
+            </svg>
+            <div class="ww-legend">
+              <span><i class="ww-dot" style="background:#facc15;"></i>1s/2s/3s</span>
+              <span><i class="ww-dot" style="background:#38bdf8;"></i>4s</span>
+              <span><i class="ww-dot" style="background:#c084fc;"></i>6s</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. SCROLLING TICKER -->
+    <div class="ticker-wrap">
+      <div class="ticker-tag" id="channel-tag">LIVE CRICKET</div>
+      <div class="ticker-track" id="bottom-ticker">Loading live match updates...</div>
+    </div>
+  </div>
+
+  <!-- ================= POPUPS ================= -->
+  <div id="popup-partnership" class="popup-backdrop">
+    <div class="pship-card popup-box">
+      <div style="display:flex; align-items:center; gap:26px;">
+        <div id="ps-b1-img"></div>
+        <div>
+          <div class="tech" style="font-size:20px; color:#38bdf8; font-weight:800; letter-spacing:2px;">CONTRIBUTION</div>
+          <div id="ps-b1-name" style="font-size:38px; font-weight:900;">Batter 1</div>
+          <div id="ps-b1-score" class="num" style="font-size:66px; font-weight:700; color:#fde047; line-height:0.9;">0 (0)</div>
+        </div>
+      </div>
+      <div class="pship-ring" id="ps-ring">
+        <div class="pship-inner">
+          <div class="tech" style="font-size:17px; font-weight:800; color:#38bdf8; letter-spacing:1.5px;">PARTNERSHIP</div>
+          <div id="ps-total" class="num" style="font-size:68px; font-weight:700; color:#fde047; line-height:0.9;">0(0)</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:flex-end; gap:26px; text-align:right;">
+        <div>
+          <div class="tech" style="font-size:20px; color:#38bdf8; font-weight:800; letter-spacing:2px;">CONTRIBUTION</div>
+          <div id="ps-b2-name" style="font-size:38px; font-weight:900;">Batter 2</div>
+          <div id="ps-b2-score" class="num" style="font-size:66px; font-weight:700; color:#fde047; line-height:0.9;">0 (0)</div>
+        </div>
+        <div id="ps-b2-img"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="popup-player" class="popup-backdrop">
+    <div class="spotlight-card popup-box">
+      <div class="sp-left">
+        <div id="sp-photo-wrap" class="p-photo-box" style="height:310px; border-radius:18px;"></div>
+        <div style="margin-top:14px;">
+          <div id="sp-role" class="tech" style="font-size:18px; font-weight:800; color:#38bdf8; letter-spacing:2px;">PLAYER PROFILE</div>
+          <div id="sp-name" style="font-size:40px; font-weight:900; line-height:1.05; margin-top:2px;">Player Name</div>
+          <div id="sp-meta" class="sp-meta-row"></div>
+        </div>
+        <div id="sp-live-box" style="margin-top:14px; background:rgba(0,0,0,0.45); border:1px solid rgba(250,204,21,0.35); border-radius:14px; padding:12px 14px;"></div>
+      </div>
+
+      <div class="sp-right">
+        <div id="sp-recent-wrap"></div>
+        <div id="sp-career-wrap" style="display:flex; flex-direction:column; gap:14px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="popup-innings_summary" class="popup-backdrop">
+    <div class="summary-card popup-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid rgba(255,255,255,0.18); padding-bottom:14px; margin-bottom:22px;">
+        <div style="font-size:46px; font-weight:900; color:#fde047;" id="sum-title">INNINGS SUMMARY</div>
+        <div class="num" style="font-size:74px; font-weight:700; line-height:0.85;" id="sum-score">0/0 (0.0)</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:30px;">
+        <div>
+          <div class="tech" style="font-size:24px; font-weight:800; color:#38bdf8; letter-spacing:2px; margin-bottom:10px;">TOP BATTERS</div>
+          <table class="mini-table" style="font-size:22px;"><tbody id="sum-bat"></tbody></table>
+        </div>
+        <div>
+          <div class="tech" style="font-size:24px; font-weight:800; color:#4ade80; letter-spacing:2px; margin-bottom:10px;">TOP BOWLERS</div>
+          <table class="mini-table" style="font-size:22px;"><tbody id="sum-bowl"></tbody></table>
+        </div>
+      </div>
+      <div id="sum-footer" style="margin-top:24px; background:rgba(250,204,21,0.16); border-left:6px solid #facc15; padding:16px 24px; border-radius:12px; font-size:27px; font-weight:900; color:#fde047;"></div>
+    </div>
+  </div>
+
+  <div id="popup-full_scorecard" class="popup-backdrop">
+    <div class="summary-card popup-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid rgba(255,255,255,0.18); padding-bottom:12px; margin-bottom:18px;">
+        <div style="font-size:40px; font-weight:900; color:#38bdf8;" id="fsc-title">FULL BATTING SCORECARD</div>
+        <div class="num" style="font-size:62px; font-weight:700; color:#fde047; line-height:0.85;" id="fsc-score">0/0</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1.5fr 0.9fr; gap:24px;">
+        <table class="mini-table" style="font-size:20px;">
+          <thead><tr><th>Batter</th><th>Status</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
+          <tbody id="fsc-body"></tbody>
+        </table>
+        <div>
+          <div class="tech" style="font-size:22px; font-weight:800; color:#4ade80; letter-spacing:2px; margin-bottom:10px;">YET TO BAT</div>
+          <div id="fsc-ytb" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="popup-prediction" class="popup-backdrop">
+    <div class="popup-box" style="width:1160px; background:linear-gradient(135deg,#0f172a,#1e1b4b); border:3px solid #4ade80; border-radius:26px; padding:52px; text-align:center;">
+      <div id="pred-title" class="tech" style="font-size:30px; font-weight:800; color:#4ade80; letter-spacing:4px;">MATCH PREDICTION</div>
+      <div id="pred-text" style="font-size:54px; font-weight:900; margin:24px 0; color:#f8fafc;"></div>
+      <div id="pred-wp" style="font-size:36px; font-weight:900; color:#fde047;"></div>
+    </div>
+  </div>
+
+  <div id="gsap-stinger">
+    <div id="stinger-ribbon" class="stinger-ribbon ev-SIX">
+      <div id="stinger-title" class="stinger-title">SIX!</div>
+      <div id="stinger-sub" class="stinger-sub">MAXIMUM HIT</div>
+    </div>
+  </div>
+
+  <script>
+    const socket = io();
+    let activePopupName = 'none';
+    let prevScoreStr = '';
+    let prevEventStr = '';
+    let stingerTl = null;
+
+    // Smooth GSAP Broadcast Intro on load
+    gsap.from('.top-header', { y: -40, opacity: 0, duration: 0.6, ease: 'power3.out' });
+    gsap.from('.batter-card, .proj-box, .mini-card, .bowler-center, .side-widget', {
+      y: 24, opacity: 0, duration: 0.55, stagger: 0.06, ease: 'power2.out', clearProps: 'transform'
+    });
+
+    const FLAG_ISO = {
+      IND: 'in', NZ: 'nz', AUS: 'au', ENG: 'gb-eng', PAK: 'pk', SA: 'za',
+      SL: 'lk', BAN: 'bd', AFG: 'af', WI: 'jm', IRE: 'ie', ZIM: 'zw',
+      NED: 'nl', SCO: 'gb-sct', USA: 'us', UAE: 'ae', KUW: 'kw', BRN: 'bh',
+      OMA: 'om', NEP: 'np', CAN: 'ca', NAM: 'na'
+    };
+
+    function getFlagUrl(teamCode, crexLogo) {
+      if (crexLogo && crexLogo.startsWith('http')) return crexLogo;
+      const iso = FLAG_ISO[String(teamCode || '').trim().toUpperCase()];
+      return iso ? `https://flagcdn.com/w160/${iso}.png` : 'https://flagcdn.com/w160/un.png';
+    }
+
+    function renderCompositePhoto(photo, jersey, scale = 1) {
+      if (!photo) return `<div style="font-size:52px; font-weight:900; color:#475569; margin:auto;">🏏</div>`;
+      return `
+        <img class="p-face" style="width:${168 * scale}px; margin-bottom:${-52 * scale}px;" src="${photo}" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+        ${jersey ? `<img class="p-jersey" style="width:${192 * scale}px;" src="${jersey}" referrerpolicy="no-referrer" onerror="this.style.display='none'" />` : ''}
+      `;
+    }
+
+    function renderBatterCard(elId, b) {
+      const el = document.getElementById(elId);
+      if (!b) { el.innerHTML = ''; return; }
+      const isStrike = b.onStrike || String(b.name).includes('*');
+      el.className = `batter-card ${isStrike ? 'strike' : ''}`;
+      el.innerHTML = `
+        <div class="p-photo-box">${renderCompositePhoto(b.photo, b.jersey, 1)}</div>
+        <div class="batter-info">
+          <div class="b-tag">${isStrike ? '🏏 ON STRIKE' : 'BATTER'}</div>
+          <div class="b-name">${String(b.fullName || b.name).replace('*', '')}</div>
+          <div class="b-score num">${b.runs}<span style="font-size:38px; color:#cbd5e1; margin-left:8px;">(${b.balls})</span></div>
+          <div class="b-stats">
+            <span>4s: ${b.fours || 0}</span>
+            <span>6s: ${b.sixes || 0}</span>
+            <span>SR: ${b.sr || '0.00'}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== SCORE-REACTIVE MINI PITCH CAM ====================
+    const MiniStadium = (() => {
+      const canvas = document.getElementById('mini-stadium');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+
+      const bg = document.createElement('canvas');
+      bg.width = W; bg.height = H;
+      const bctx = bg.getContext('2d');
+      const sky = bctx.createLinearGradient(0, 0, 0, 120);
+      sky.addColorStop(0, '#020617'); sky.addColorStop(1, '#1e293b');
+      bctx.fillStyle = sky; bctx.fillRect(0, 0, W, 125);
+      [55, 160, 260, 362].forEach((tx) => {
+        bctx.fillStyle = '#f8fafc'; bctx.fillRect(tx - 8, 22, 16, 6);
+        const beam = bctx.createRadialGradient(tx, 25, 2, W / 2, 175, 220);
+        beam.addColorStop(0, 'rgba(186,230,253,0.24)'); beam.addColorStop(1, 'rgba(56,189,248,0)');
+        bctx.fillStyle = beam;
+        bctx.beginPath(); bctx.moveTo(tx - 8, 25); bctx.lineTo(tx + 8, 25); bctx.lineTo(W / 2 + 120, 220); bctx.lineTo(W / 2 - 120, 220); bctx.fill();
+      });
+      const grass = bctx.createRadialGradient(W / 2, 190, 25, W / 2, 220, 280);
+      grass.addColorStop(0, '#16a34a'); grass.addColorStop(1, '#052e16');
+      bctx.fillStyle = grass; bctx.beginPath(); bctx.ellipse(W / 2, 235, 290, 130, 0, 0, Math.PI * 2); bctx.fill();
+      bctx.fillStyle = '#d4b27d';
+      bctx.beginPath(); bctx.moveTo(188, 122); bctx.lineTo(228, 122); bctx.lineTo(256, 288); bctx.lineTo(160, 288); bctx.closePath(); bctx.fill();
+
+      let t = 0, phase = 'ready', timer = 0, action = 'DOT', label = 'READY • LIVE', angle = 0.6, trail = [];
+      let lastSig = '', lastR = null, lastW = null, lastOv = '', lastEv = '';
+
+      function trigger(payload) {
+        const nextAction = typeof payload === 'string' ? payload : payload.action || 'DOT';
+        const nextLabel = (typeof payload === 'object' && payload.label) ? payload.label : nextAction;
+        const deg = typeof payload === 'object' && payload.angle !== undefined ? payload.angle : Math.random() * 360;
+        const rad = ((deg - 180) * Math.PI) / 180;
+
+        if (nextAction === 'DOT' && phase !== 'ready' && action !== 'DOT') return;
+        if (phase === 'runup' && timer < 12) {
+          action = nextAction; label = nextLabel; angle = rad;
+          return;
+        }
+        action = nextAction; label = nextLabel; angle = rad;
+        phase = 'runup'; timer = 0; trail = [];
+      }
+
+      function syncScore(m) {
+        const r = Number(m.runs) || 0, w = Number(m.wickets) || 0, ov = String(m.overs || '0.0');
+        const ev = String(m.ballEvent || '').trim().toUpperCase();
+        const sig = `${r}-${w}-${ov}`;
+        if (lastSig) {
+          const diff = r - (lastR ?? r);
+          if (sig !== lastSig) {
+            if (w > (lastW ?? w)) trigger({ action: 'WICKET', label: ev || 'WICKET!' });
+            else if (diff === 6) trigger({ action: 'SIX', label: 'SIX!' });
+            else if (diff === 4) trigger({ action: 'FOUR', label: 'FOUR!' });
+            else if (/WIDE|WD/.test(ev)) trigger({ action: 'WIDE', label: 'WIDE' });
+            else if (diff > 0 && diff <= 3) trigger({ action: `RUN_${diff}`, label: `+${diff} RUN${diff > 1 ? 'S' : ''}` });
+            else if (ov !== lastOv) trigger({ action: 'DOT', label: 'DOT BALL • 0' });
+          } else if (ev && ev !== lastEv) {
+            if (ev === '0' || ev === 'DOT') trigger({ action: 'DOT', label: 'DOT BALL • 0' });
+            else if (/STOP|ABORT|DEAD/.test(ev)) trigger({ action: 'BOWLER_STOPPED', label: 'BOWLER STOPPED' });
+            else if (/^BALL$|IN PLAY/.test(ev)) trigger({ action: 'BALL_LIVE', label: 'BALL IN PLAY' });
+          }
+        }
+        lastSig = sig; lastR = r; lastW = w; lastOv = ov; lastEv = ev;
+      }
+
+      function loop() {
+        t++; if (phase !== 'ready') timer++;
+        ctx.drawImage(bg, 0, 0);
+
+        ctx.strokeStyle = action === 'FOUR' && phase === 'outcome' ? '#38bdf8' : 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = action === 'FOUR' && phase === 'outcome' ? 4 : 2.5;
+        ctx.beginPath(); ctx.ellipse(W / 2, 200, 190, 76, 0, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.fillStyle = action === 'WICKET' && phase === 'outcome' ? '#ef4444' : '#fef08a';
+        ctx.fillRect(203, 110, 10, 14);
+        ctx.fillStyle = '#fef08a'; ctx.fillRect(200, 252, 16, 20);
+
+        const bob = Math.sin(t * 0.1) * 1.5;
+        let bowlerY = 290 + bob;
+        let batX = 193, batY = 118, nonBatX = 180, nonBatY = 248 + bob;
+        let ball = null;
+
+        if (phase === 'runup') {
+          if (action === 'BOWLER_STOPPED') {
+            const p = Math.min(timer / 26, 1);
+            bowlerY = 292 - p * 18;
+            if (p >= 1) { phase = 'outcome'; timer = 0; }
+          } else {
+            const p = Math.min(timer / 34, 1);
+            bowlerY = 292 - p * 36;
+            if (p >= 1) { phase = 'delivery'; timer = 0; trail = []; }
+          }
+        } else if (phase === 'delivery') {
+          bowlerY = 256;
+          const p = Math.min(timer / 24, 1);
+          const tx = action === 'WIDE' ? 240 : 208;
+          ball = { x: 215 + (tx - 215) * p, y: 230 + (128 - 230) * p, r: 4.5 - p * 1.8, color: '#fff' };
+          if (p >= 1) { phase = 'outcome'; timer = 0; }
+        } else if (phase === 'outcome') {
+          bowlerY = action === 'BOWLER_STOPPED' ? 274 + Math.min(timer / 60, 1) * 18 : 256;
+          const isRun = action.startsWith('RUN_');
+          const runCount = isRun ? (Number(action.split('_')[1]) || 1) : 1;
+          const totalFrames = isRun ? (runCount === 3 ? 140 : runCount === 2 ? 115 : 90) : 90;
+          const p = Math.min(timer / totalFrames, 1);
+
+          if (action === 'FOUR') {
+            const d = Math.min(p * 1.4, 1);
+            ball = { x: 208 + Math.sin(angle) * 180 * d, y: 128 + Math.cos(angle) * 68 * d, r: 4.2, color: '#38bdf8' };
+          } else if (action === 'SIX') {
+            const d = Math.min(p * 1.3, 1);
+            ball = { x: 208 + Math.sin(angle) * 195 * d, y: 128 - Math.sin(d * Math.PI) * 100 - d * 40, r: 5, color: '#e879f9' };
+          } else if (action === 'DOT' || action === 'BALL_LIVE') {
+            const d = Math.min(p * 1.5, 1);
+            ball = { x: 208 + Math.sin(angle) * 28 * d, y: 128 + d * 36, r: 3.5, color: '#cbd5e1' };
+          } else if (isRun) {
+            const d = Math.min(p * 1.35, 1);
+            ball = { x: 208 + Math.sin(angle) * 115 * d, y: 128 + Math.cos(angle) * 54 * d, r: 3.8, color: '#facc15' };
+            const clamped = Math.min(p * 1.12, 1);
+            const prog = 0.5 - 0.5 * Math.cos(clamped * Math.PI * runCount);
+            batX = 211 + (225 - 211) * prog;
+            batY = 118 + (248 - 118) * prog;
+            nonBatX = 180 + (192 - 180) * prog;
+            nonBatY = 248 + (118 - 248) * prog;
+          }
+
+          if (p >= 1) { phase = 'ready'; timer = 0; trail = []; }
+        }
+
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(batX, batY, 10, 18);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(nonBatX, nonBatY, 11, 20);
+        ctx.fillStyle = '#fde047'; ctx.fillRect(batX + 10, batY + 6 + (phase === 'ready' ? bob : 0), 3, 12);
+        ctx.fillStyle = '#e11d48'; ctx.fillRect(217, bowlerY - 26, 14, 24);
+
+        if (ball) {
+          trail.push({ x: ball.x, y: ball.y });
+          if (trail.length > 10) trail.shift();
+          trail.forEach((pt, idx) => {
+            ctx.fillStyle = ball.color; ctx.globalAlpha = (idx / trail.length) * 0.65;
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, ball.r * (idx / trail.length), 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = ball.color; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+        ctx.beginPath(); ctx.roundRect(W / 2 - 86, 6, 172, 26, 13); ctx.fill();
+        ctx.fillStyle = phase === 'ready' ? '#4ade80' : '#fde047';
+        ctx.font = '800 13px Outfit, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(phase === 'ready' ? '● READY FOR BALL' : String(label).toUpperCase().slice(0, 18), W / 2, 23);
+
+        requestAnimationFrame(loop);
+      }
+      loop();
+      return { trigger, syncScore };
+    })();
+
+    function switchPopupWithGSAP(nextPopup) {
+      if (nextPopup === activePopupName) return;
+      const all = ['partnership', 'player', 'innings_summary', 'full_scorecard', 'prediction'];
+      all.forEach((p) => {
+        const el = document.getElementById(`popup-${p}`);
+        if (!el) return;
+        gsap.killTweensOf(el);
+        if (p === nextPopup) {
+          el.style.display = 'flex';
+          const box = el.querySelector('.popup-box');
+          gsap.killTweensOf(box);
+          gsap.fromTo(el, { opacity: 0 }, { opacity: 1, duration: 0.25 });
+          gsap.fromTo(box, { y: 50, scale: 0.88, opacity: 0 }, { y: 0, scale: 1, opacity: 1, duration: 0.48, ease: 'back.out(1.4)' });
+        } else if (el.style.display === 'flex') {
+          gsap.to(el, { opacity: 0, duration: 0.22, onComplete: () => { el.style.display = 'none'; } });
+        }
+      });
+      activePopupName = nextPopup;
+    }
+
+    function playGSAPStinger(type, title, subtitle) {
+      const wrap = document.getElementById('gsap-stinger');
+      const ribbon = document.getElementById('stinger-ribbon');
+      ribbon.className = `stinger-ribbon ev-${type}`;
+      document.getElementById('stinger-title').textContent = title;
+      document.getElementById('stinger-sub').textContent = subtitle || '';
+
+      if (stingerTl) stingerTl.kill();
+      stingerTl = gsap.timeline();
+      stingerTl
+        .set(wrap, { visibility: 'visible', opacity: 1 })
+        .fromTo(ribbon, { scaleX: 0.15, scaleY: 0.7, opacity: 0 }, { scaleX: 1, scaleY: 1, opacity: 1, duration: 0.38, ease: 'expo.out' })
+        .to(ribbon, { x: type === 'WICKET' ? 14 : 0, repeat: type === 'WICKET' ? 5 : 0, yoyo: true, duration: 0.06 })
+        .to(ribbon, { duration: 2.3 })
+        .to(ribbon, { scaleX: 0.2, opacity: 0, duration: 0.3, ease: 'power2.in' })
+        .set(wrap, { visibility: 'hidden', opacity: 0, x: 0 });
+    }
+
+    socket.on('state_update', (state) => {
+      const m = state.match;
+      const opp = state.opponentInfo || {};
+
+      const scoreStr = `${m.runs}/${m.wickets}`;
+      document.getElementById('t1-name').textContent = m.battingTeam;
+      document.getElementById('t1-score').textContent = scoreStr;
+      document.getElementById('t1-overs').textContent = m.overs;
+      document.getElementById('t1-flag').src = getFlagUrl(m.battingTeam, m.teamLogo);
+
+      if (prevScoreStr && prevScoreStr !== scoreStr) {
+        gsap.fromTo('#t1-score', { scale: 1.2, color: '#fde047' }, { scale: 1, color: '#ffffff', duration: 0.45, ease: 'back.out(2)' });
+      }
+      prevScoreStr = scoreStr;
+
+      const customFlags = state.customFlags || {};
+
+      document.getElementById('t1-flag').src =
+        customFlags.team1 || getFlagUrl(m.battingTeam, m.teamLogo);
+
+      const otherInn = (m.inningsSummary || []).find((s) => !s.startsWith(m.battingTeam));
+      if (otherInn) {
+        const parts = otherInn.split(/\s+/);
+        document.getElementById('t2-name').textContent = parts[0] || opp.name || 'OPP';
+        document.getElementById('t2-score').textContent = parts.slice(1).join(' ');
+        document.getElementById('t2-flag').src = customFlags.team2 || getFlagUrl(parts[0], '');
+      } else {
+        document.getElementById('t2-name').textContent = opp.name || 'OPP';
+        document.getElementById('t2-score').textContent = opp.score || 'BOWL';
+        document.getElementById('t2-flag').src = customFlags.team2 || getFlagUrl(opp.name, '');
+      }
+      document.getElementById('t2-prev').textContent = opp.prevScore || '';
+
+      const evEl = document.getElementById('center-event');
+      const evTxt = (m.ballEvent || 'LIVE').toUpperCase();
+      evEl.textContent = evTxt;
+      evEl.className = 'event-text ' + (evTxt === '4' ? 'ev-4' : evTxt === '6' ? 'ev-6' : /W|OUT|BOWLED|CAUGHT|LBW/.test(evTxt) ? 'ev-W' : /OVER/.test(evTxt) ? 'ev-over' : '');
+
+      if (prevEventStr && prevEventStr !== evTxt) {
+        gsap.fromTo('#center-event', { scale: 1.32, opacity: 0.4 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(2)' });
+      }
+      prevEventStr = evTxt;
+
+      document.getElementById('sub-crr').textContent = `CRR: ${m.crr} ${m.target ? '• ' + m.target : ''}`;
+      document.getElementById('sub-pship').textContent = `P'SHIP: ${m.partnership || '--'}`;
+      document.getElementById('sub-status').textContent = m.status || m.title;
+
+      const tl = (m.oversTimeline || []).slice(-2);
+      document.getElementById('timeline-bar').innerHTML =
+        `<span class="tl-badge">TIMELINE</span>` +
+        tl.map((o) => `
+          <div class="tl-group">
+            <span class="tl-ov">${o.label}:</span>
+            ${o.balls.map((b) => {
+              const v = b.toUpperCase();
+              const cls = v === '4' ? 'b-4' : v === '6' ? 'b-6' : v.includes('W') && !v.includes('WD') ? 'b-W' : '';
+              return `<span class="ball ${cls}">${v}</span>`;
+            }).join('')}
+            <span class="tl-tot">${o.total}</span>
+          </div>
+        `).join('');
+
+      const batsmen = m.batsmen || [];
+      renderBatterCard('bat1-card', batsmen[0]);
+      renderBatterCard('bat2-card', batsmen[1]);
+
+      if (m.projectedScore?.rows?.length) {
+        const lastRow = m.projectedScore.rows[m.projectedScore.rows.length - 1];
+        document.getElementById('proj-main').textContent = lastRow.values[0] || '--';
+        document.getElementById('proj-sub').textContent = `AT RR ${m.crr} • ${lastRow.overs}`;
+        document.getElementById('proj-grid').innerHTML = m.projectedScore.headers.slice(1, 4).map((h, i) => `
+          <div class="proj-cell">
+            <div style="font-size:14px; color:#94a3b8; font-weight:800;">@${h}</div>
+            <div class="num" style="font-size:32px; font-weight:700; color:#fde047; line-height:0.95;">${lastRow.values[i + 1] || '--'}</div>
+          </div>
+        `).join('');
+      }
+
+      const batRows = (m.battingCard?.length ? m.battingCard : batsmen).slice(0, 6);
+      document.getElementById('mini-bat-body').innerHTML = batRows.map((r) => `
+        <tr class="${r.isBatting || r.onStrike ? 'active-row' : ''}">
+          <td>${String(r.name).replace('*', '')}${r.isBatting || r.onStrike ? '*' : ''}</td>
+          <td style="color:#fde047;">${r.runs}</td><td>${r.balls}</td>
+          <td>${r.fours || 0}</td><td>${r.sixes || 0}</td><td>${r.sr || '0.00'}</td>
+        </tr>
+      `).join('');
+
+      const bwl = m.bowler || {};
+      document.getElementById('bowler-card').innerHTML = `
+        <div class="p-photo-box">${renderCompositePhoto(bwl.photo, bwl.jersey, 0.88)}</div>
+        <div style="padding:14px 18px; display:flex; flex-direction:column; justify-content:space-between;">
+          <div class="tech" style="font-size:17px; font-weight:800; color:#4ade80; letter-spacing:2px;">⚾ BOWLER</div>
+          <div style="font-size:29px; font-weight:900; line-height:1.05;">${bwl.fullName || bwl.name || 'Bowler'}</div>
+          <div class="num" style="font-size:58px; font-weight:700; color:#fde047; line-height:0.85;">${bwl.figures || '0-0 (0.0)'}</div>
+          <div style="font-size:20px; font-weight:800; color:#e2e8f0;">Econ: ${bwl.econ || '--'}</div>
+        </div>
+      `;
+
+      const bowlRows = (m.bowlingCard || []).slice(0, 6);
+      document.getElementById('mini-bowl-body').innerHTML = bowlRows.length
+        ? bowlRows.map((bw) => `
+            <tr>
+              <td>${bw.name}</td><td>${bw.overs}</td><td>${bw.maidens}</td>
+              <td>${bw.runs}</td><td style="color:#fde047;">${bw.wickets}</td><td>${bw.econ}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:24px;">Open CREX Scorecard tab to sync bowling figures</td></tr>`;
+
+      const shots = m.shots || [];
+      document.getElementById('ww-count').textContent = `${shots.length} SHOTS`;
+      document.getElementById('ww-lines').innerHTML = shots.map((s) => {
+        const rad = (s.angle - 90) * (Math.PI / 180);
+        const radius = s.runs >= 6 ? 138 : s.runs === 4 ? 132 : 55 + s.runs * 18;
+        const x2 = 150 + radius * Math.cos(rad);
+        const y2 = 150 + radius * Math.sin(rad);
+        const color = s.runs >= 6 ? '#c084fc' : s.runs === 4 ? '#38bdf8' : '#facc15';
+        return `<line x1="150" y1="150" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${s.runs >= 4 ? 3.2 : 2}" stroke-linecap="round" opacity="0.92" />`;
+      }).join('');
+
+      document.getElementById('channel-tag').textContent = state.channelName || 'LIVE';
+
+      const ytbText = (m.yetToBat || []).map((p) => `${p.name} (${p.avg})`).join(' • ');
+      const autoTicker = `LAST WKT: ${m.lastWicket || 'None'}  |  ${m.commentary || m.status}  ${ytbText ? '|  YET TO BAT: ' + ytbText : ''}`;
+      const finalTicker = (state.ticker && state.ticker.trim()) ? state.ticker.trim() : autoTicker;
+
+      const tickerEl = document.getElementById('bottom-ticker');
+      if (tickerEl.textContent !== finalTicker) {
+        tickerEl.textContent = finalTicker;
+      }
+
+      if (batsmen[0]) {
+        document.getElementById('ps-b1-img').innerHTML = `<div class="p-photo-box" style="width:152px;height:152px;border-radius:50%;">${renderCompositePhoto(batsmen[0].photo, batsmen[0].jersey, 0.78)}</div>`;
+        document.getElementById('ps-b1-name').textContent = String(batsmen[0].fullName || batsmen[0].name).replace('*', '');
+        document.getElementById('ps-b1-score').textContent = `${batsmen[0].runs} (${batsmen[0].balls})`;
+      }
+      if (batsmen[1]) {
+        document.getElementById('ps-b2-img').innerHTML = `<div class="p-photo-box" style="width:152px;height:152px;border-radius:50%;">${renderCompositePhoto(batsmen[1].photo, batsmen[1].jersey, 0.78)}</div>`;
+        document.getElementById('ps-b2-name').textContent = String(batsmen[1].fullName || batsmen[1].name).replace('*', '');
+        document.getElementById('ps-b2-score').textContent = `${batsmen[1].runs} (${batsmen[1].balls})`;
+      }
+      document.getElementById('ps-total').textContent = m.partnership || '0(0)';
+
+      if (state.spotlightPlayer) {
+        const sp = state.spotlightPlayer;
+        const c = sp.career || null;
+
+        document.getElementById('sp-photo-wrap').innerHTML = renderCompositePhoto(sp.photo, sp.jersey, 1.38);
+        document.getElementById('sp-role').textContent = sp.role || 'PLAYER PROFILE';
+        document.getElementById('sp-name').textContent = String(sp.fullName || sp.name).replace('*', '');
+
+        // Meta Pills (Age, Style, Ranking)
+        const pills = [];
+        if (c?.age) pills.push(`<span class="sp-pill">${c.age}</span>`);
+        if (c?.style) pills.push(`<span class="sp-pill">${c.style}</span>`);
+        if (c?.ranking) pills.push(`<span class="sp-pill rank">★ ${c.ranking}</span>`);
+        document.getElementById('sp-meta').innerHTML = pills.join('');
+
+        // Left-bottom Live Match Performance Box
+        document.getElementById('sp-live-box').innerHTML = sp.isBowler
+          ? `<div class="tech" style="font-size:15px; color:#4ade80; font-weight:800; letter-spacing:1.5px;">CURRENT MATCH</div>
+             <div class="num" style="font-size:52px; color:#fde047; line-height:0.95; margin-top:4px;">${sp.figures || '0-0'}</div>
+             <div style="font-size:17px; color:#cbd5e1; font-weight:700;">Economy: ${sp.econ || '--'}</div>`
+          : `<div class="tech" style="font-size:15px; color:#4ade80; font-weight:800; letter-spacing:1.5px;">CURRENT MATCH</div>
+             <div class="num" style="font-size:54px; color:#fde047; line-height:0.95; margin-top:4px;">${sp.runs ?? '--'} <span style="font-size:32px; color:#cbd5e1;">(${sp.balls ?? '-'})</span></div>
+             <div style="font-size:16px; color:#e2e8f0; font-weight:700; display:flex; justify-content:space-between; margin-top:4px;">
+               <span>4s: ${sp.fours ?? 0}</span><span>6s: ${sp.sixes ?? 0}</span><span>SR: ${sp.sr || '--'}</span>
+             </div>`;
+
+        // Right Side: Recent Form + Career Tables
+        const rfWrap = document.getElementById('sp-recent-wrap');
+        const cWrap = document.getElementById('sp-career-wrap');
+
+        if (sp.careerLoading) {
+          rfWrap.innerHTML = `<div style="font-size:22px; font-weight:800; color:#38bdf8; padding:24px 0;">⏳ Fetching live career stats from CREX...</div>`;
+          cWrap.innerHTML = '';
+        } else if (c && (c.careerBatting?.length || c.careerBowling?.length || c.recentBatting?.length)) {
+          // Recent Form
+          const formList = sp.isBowler && c.recentBowling?.length ? c.recentBowling : c.recentBatting;
+          rfWrap.innerHTML = formList?.length
+            ? `<div class="tech" style="font-size:18px; font-weight:800; color:#38bdf8; letter-spacing:2px; margin-bottom:8px;">RECENT FORM (${sp.isBowler && c.recentBowling?.length ? 'BOWLING' : 'BATTING'})</div>
+               <div class="rf-row">
+                 ${formList.map((f) => `
+                   <div class="rf-chip">
+                     <div class="num" style="font-size:30px; font-weight:700; color:#fde047; line-height:0.95;">${f.score || f.fig}</div>
+                     <div style="font-size:12px; color:#94a3b8; font-weight:700; margin-top:3px;">${f.vs}</div>
+                   </div>
+                 `).join('')}
+               </div>`
+            : '';
+
+          // Career Batting & Bowling Tables
+          let tablesHtml = '';
+          if (c.careerBatting?.length) {
+            tablesHtml += `
+              <div>
+                <div class="tech" style="font-size:18px; font-weight:800; color:#fde047; letter-spacing:2px; margin-bottom:6px;">CAREER BATTING STATS</div>
+                <table class="career-table">
+                  <thead><tr><th>Format</th><th>Mat</th><th>Inn</th><th>Runs</th><th>100s</th><th>50s</th><th>HS</th><th>SR</th><th>Avg</th></tr></thead>
+                  <tbody>
+                    ${c.careerBatting.slice(0, 5).map((r) => `
+                      <tr><td>${r.format}</td><td>${r.mat}</td><td>${r.inn}</td><td class="hl">${r.r}</td><td>${r.hundreds}</td><td>${r.fifties}</td><td>${r.hs}</td><td>${r.sr}</td><td class="hl">${r.avg}</td></tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>`;
+          }
+          if (c.careerBowling?.length) {
+            tablesHtml += `
+              <div>
+                <div class="tech" style="font-size:18px; font-weight:800; color:#4ade80; letter-spacing:2px; margin-bottom:6px;">CAREER BOWLING STATS</div>
+                <table class="career-table">
+                  <thead><tr><th>Format</th><th>Mat</th><th>Inn</th><th>Wkts</th><th>Econ</th><th>Avg</th><th>Best</th><th>3W</th><th>5W</th><th>SR</th></tr></thead>
+                  <tbody>
+                    ${c.careerBowling.slice(0, 5).map((r) => `
+                      <tr><td>${r.format}</td><td>${r.mat}</td><td>${r.inn}</td><td class="hl">${r.w}</td><td>${r.econ}</td><td>${r.avg}</td><td class="hl">${r.best}</td><td>${r.w3}</td><td>${r.w5}</td><td>${r.sr}</td></tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>`;
+          }
+          cWrap.innerHTML = tablesHtml;
+        } else {
+          rfWrap.innerHTML = '';
+          cWrap.innerHTML = `<div style="font-size:20px; color:#94a3b8; font-weight:700; padding:20px 0;">Career profile URL sync nahi hua — CREX Live tab ko ek baar refresh karke dubara player par click karein.</div>`;
+        }
+      }
+
+      document.getElementById('sum-title').textContent = `${m.battingTeam} INNINGS SUMMARY`;
+      document.getElementById('sum-score').textContent = `${m.runs}/${m.wickets} (${m.overs})`;
+      document.getElementById('sum-bat').innerHTML = batRows.slice(0, 4).map((r) => `
+        <tr><td>${r.name}</td><td style="color:#fde047;">${r.runs} (${r.balls})</td><td>4s: ${r.fours || 0}</td><td>SR: ${r.sr || 0}</td></tr>
+      `).join('');
+      document.getElementById('sum-bowl').innerHTML = bowlRows.slice(0, 4).map((bw) => `
+        <tr><td>${bw.name}</td><td style="color:#fde047;">${bw.wickets}-${bw.runs}</td><td>${bw.overs} ov</td><td>Eco: ${bw.econ}</td></tr>
+      `).join('');
+      document.getElementById('sum-footer').textContent = `${m.status}  ${m.extras ? '• Extras: ' + m.extras : ''}`;
+
+      document.getElementById('fsc-title').textContent = `${m.battingTeam} FULL BATTING SCORECARD`;
+      document.getElementById('fsc-score').textContent = `${scoreStr} (${m.overs})`;
+      document.getElementById('fsc-body').innerHTML = (m.battingCard || []).map((r) => `
+        <tr class="${r.isBatting ? 'active-row' : ''}">
+          <td>${r.name}</td><td style="color:#94a3b8; font-size:16px;">${r.dismissal}</td>
+          <td style="color:#fde047;">${r.runs}</td><td>${r.balls}</td><td>${r.fours}</td><td>${r.sixes}</td><td>${r.sr}</td>
+        </tr>
+      `).join('');
+      document.getElementById('fsc-ytb').innerHTML = (m.yetToBat || []).map((p) => `
+        <div style="display:flex; align-items:center; gap:12px; background:rgba(255,255,255,0.06); padding:10px 12px; border-radius:12px;">
+          ${p.photo ? `<img src="${p.photo}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;" referrerpolicy="no-referrer" />` : ''}
+          <div><div style="font-size:17px; font-weight:800;">${p.name}</div><div style="font-size:14px; color:#94a3b8;">${p.avg}</div></div>
+        </div>
+      `).join('');
+
+      document.getElementById('pred-title').textContent = state.prediction?.title || 'MATCH PREDICTION';
+      document.getElementById('pred-text').textContent = state.prediction?.text || '';
+      document.getElementById('pred-wp').textContent = m.winProb ? `LIVE WIN PROBABILITY: ${m.winProb.team1} ${m.winProb.team1Pct}  vs  ${m.winProb.team2} ${m.winProb.team2Pct}` : '';
+
+      switchPopupWithGSAP(state.activePopup || 'none');
+      MiniStadium.syncScore(m);
+    });
+
+    socket.on('trigger_event', (payload) => {
+      const type = typeof payload === 'string' ? payload : payload.type;
+      const defaults = { FOUR: 'CRACKING FOUR!', SIX: 'MAXIMUM SIX!', WICKET: 'WICKET!', MILESTONE: 'MILESTONE!', FREEHIT: 'FREE HIT!' };
+      MiniStadium.trigger({ action: type, label: payload.title || defaults[type] || type });
+      playGSAPStinger(type, payload.title || defaults[type] || type, payload.subtitle || '');
+    });
+
+    socket.on('ball_update', (ballPayload) => {
+      MiniStadium.trigger(ballPayload);
+    });
+  </script>
+</body>
+</html>

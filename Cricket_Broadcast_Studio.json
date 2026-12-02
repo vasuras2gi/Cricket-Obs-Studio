@@ -1,0 +1,145 @@
+{
+  "current_scene": "Cricket Live Studio",
+  "current_program_scene": "Cricket Live Studio",
+  "scene_order": [
+    {
+      "name": "Cricket Live Studio"
+    }
+  ],
+  "name": "Cricket Broadcast Studio",
+  "DesktopAudioDevice1": {
+    "name": "Desktop Audio",
+    "id": "wasapi_output_capture",
+    "versioned_id": "wasapi_output_capture",
+    "volume": 1,
+    "muted": false,
+    "settings": {
+      "device_id": "default"
+    }
+  },
+  "AuxAudioDevice1": {
+    "name": "Mic/Aux",
+    "id": "wasapi_input_capture",
+    "versioned_id": "wasapi_input_capture",
+    "volume": 1,
+    "muted": false,
+    "settings": {
+      "device_id": "default"
+    }
+  },
+  "sources": [
+    {
+      "name": "Cricket Live Studio",
+      "id": "scene",
+      "versioned_id": "scene",
+      "settings": {
+        "id_counter": 3,
+        "custom_size": false,
+        "items": [
+          {
+            "name": "CrowdAudio",
+            "id": 1,
+            "visible": true,
+            "pos": {
+              "x": 0,
+              "y": 0
+            },
+            "scale": {
+              "x": 1,
+              "y": 1
+            },
+            "bounds_type": 0
+          },
+          {
+            "name": "Standard Overlay",
+            "id": 2,
+            "visible": false,
+            "pos": {
+              "x": 0,
+              "y": 0
+            },
+            "scale": {
+              "x": 1,
+              "y": 1
+            },
+            "bounds_type": 0
+          },
+          {
+            "name": "Master Pro Board",
+            "id": 3,
+            "visible": true,
+            "pos": {
+              "x": 0,
+              "y": 0
+            },
+            "scale": {
+              "x": 1,
+              "y": 1
+            },
+            "bounds_type": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Master Pro Board",
+      "id": "browser_source",
+      "versioned_id": "browser_source",
+      "settings": {
+        "url": "http://localhost:5000/pro",
+        "width": 1920,
+        "height": 1080,
+        "fps_custom": true,
+        "fps": 60,
+        "shutdown": true,
+        "restart_when_active": false
+      }
+    },
+    {
+      "name": "Standard Overlay",
+      "id": "browser_source",
+      "versioned_id": "browser_source",
+      "settings": {
+        "url": "http://localhost:5000/overlay",
+        "width": 1920,
+        "height": 1080,
+        "fps_custom": true,
+        "fps": 60,
+        "shutdown": true,
+        "restart_when_active": false
+      }
+    },
+    {
+      "name": "CrowdAudio",
+      "id": "browser_source",
+      "versioned_id": "browser_source",
+      "volume": 0.35,
+      "muted": false,
+      "monitoring_type": 2,
+      "settings": {
+        "url": "http://localhost:5000/crowd-player.html",
+        "width": 100,
+        "height": 100,
+        "reroute_audio": true,
+        "shutdown": false,
+        "restart_when_active": true
+      },
+      "filters": [
+        {
+          "name": "Auto Ducking (Mic)",
+          "id": "compressor_filter",
+          "versioned_id": "compressor_filter",
+          "enabled": true,
+          "settings": {
+            "ratio": 16,
+            "threshold": -38,
+            "attack_time": 5,
+            "release_time": 650,
+            "output_gain": 0,
+            "sidechain_source": "Mic/Aux"
+          }
+        }
+      ]
+    }
+  ]
+}

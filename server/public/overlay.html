@@ -1,0 +1,1348 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Pro Cricket Broadcast Studio (HD + GSAP)</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="/stadium.js?v=11"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Rajdhani:wght@700&family=Teko:wght@600;700&display=swap");
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Outfit", system-ui, sans-serif;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        background: transparent !important;
+        overflow: hidden;
+        color: #f8fafc;
+      }
+
+      :root {
+        --team-primary: #0284c7;
+        --team-secondary: #1e3a8a;
+        --accent: #38bdf8;
+      }
+
+      .num-font {
+        font-family: "Teko", sans-serif;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 1px;
+      }
+      .tech-font {
+        font-family: "Rajdhani", sans-serif;
+      }
+
+      .theme {
+        display: none;
+        width: 100%;
+        height: 100%;
+        position: relative;
+      }
+      .theme.active {
+        display: block;
+      }
+
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+      }
+      @keyframes marquee {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-100%); }
+      }
+
+      /* Shared Broadcast Components */
+      .pp-badge {
+        display: none;
+        background: linear-gradient(135deg, #facc15, #d97706);
+        color: #090d16;
+        font-family: "Rajdhani", sans-serif;
+        font-size: 15px;
+        font-weight: 900;
+        padding: 2px 10px;
+        border-radius: 6px;
+        letter-spacing: 1.2px;
+        margin-left: 10px;
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+      }
+      .pp-badge.show {
+        display: inline-block;
+      }
+
+      .strike-dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #4ade80;
+        box-shadow: 0 0 12px #4ade80;
+        margin-left: 8px;
+        animation: pulse 1.2s infinite;
+      }
+
+      .balls-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: nowrap;
+      }
+      .ball-dot {
+        min-width: 36px;
+        height: 36px;
+        padding: 0 8px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 16px;
+        background: rgba(30, 41, 59, 0.9);
+        border: 1.5px solid rgba(148, 163, 184, 0.3);
+      }
+      .ball-4 {
+        background: linear-gradient(135deg, #0284c7, #2563eb);
+        border-color: #7dd3fc;
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.45);
+      }
+      .ball-6 {
+        background: linear-gradient(135deg, #7c3aed, #db2777);
+        border-color: #e879f9;
+        box-shadow: 0 0 12px rgba(192, 132, 252, 0.5);
+      }
+      .ball-W {
+        background: linear-gradient(135deg, #dc2626, #991b1b);
+        border-color: #fca5a5;
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
+      }
+      .ball-0 {
+        background: rgba(15, 23, 42, 0.7);
+        color: #94a3b8;
+      }
+
+      .wp-wrap {
+        width: 100%;
+      }
+      .wp-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 16px;
+        font-weight: 800;
+        margin-bottom: 6px;
+      }
+      .wp-track {
+        width: 100%;
+        height: 10px;
+        background: rgba(255, 255, 255, 0.14);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .wp-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        background: linear-gradient(90deg, #38bdf8, #0284c7);
+      }
+
+      /* Composite Player Avatar (Face + Jersey) */
+      .p-avatar-box {
+        position: relative;
+        border-radius: 50%;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 25%, #334155, #090d16);
+        border: 2.5px solid rgba(255, 255, 255, 0.32);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        flex-shrink: 0;
+      }
+      .p-avatar-box::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(9, 13, 24, 0.55) 0%, transparent 32%);
+        z-index: 3;
+        pointer-events: none;
+      }
+      .p-avatar-box.sm { width: 48px; height: 48px; }
+      .p-avatar-box.md { width: 56px; height: 56px; }
+      .p-avatar-box.lg { width: 88px; height: 88px; border-width: 3px; }
+
+      .p-avatar-face {
+        width: 88%;
+        height: auto;
+        object-fit: contain;
+        position: relative;
+        z-index: 2;
+        margin-top: 3px;
+      }
+      .p-avatar-jersey {
+        width: 104%;
+        height: auto;
+        object-fit: contain;
+        position: relative;
+        z-index: 1;
+        margin-top: -38%;
+      }
+      .p-avatar-fallback {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 22px;
+        color: #94a3b8;
+      }
+
+      /* ================= THEME 1: PRO BROADCAST LOWER-THIRD ================= */
+      .lt-container {
+        position: absolute;
+        bottom: 42px;
+        left: 44px;
+        right: 44px;
+        height: 146px;
+        background: linear-gradient(90deg, rgba(6, 11, 24, 0.97) 0%, rgba(15, 28, 54, 0.97) 50%, rgba(6, 11, 24, 0.97) 100%);
+        border-radius: 18px;
+        border: 2px solid rgba(56, 189, 248, 0.42);
+        box-shadow: 0 24px 65px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        display: grid;
+        grid-template-columns: 400px 1fr 390px;
+        overflow: hidden;
+      }
+      .lt-score-box {
+        background: linear-gradient(135deg, var(--team-primary), var(--team-secondary));
+        clip-path: polygon(0 0, 100% 0, 92% 100%, 0% 100%);
+        padding: 0 46px 0 24px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        position: relative;
+      }
+      .lt-logo {
+        width: 78px;
+        height: 78px;
+        object-fit: cover;
+        background: rgba(255, 255, 255, 0.16);
+        border: 3px solid rgba(255, 255, 255, 0.85);
+        border-radius: 50%;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      }
+      .lt-runs {
+        font-size: 76px;
+        font-weight: 700;
+        line-height: 0.82;
+        display: inline-block;
+        text-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      }
+      .lt-overs {
+        font-size: 26px;
+        font-weight: 700;
+        opacity: 0.94;
+        margin-left: 8px;
+      }
+      .lt-middle {
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        align-items: center;
+        padding: 0 22px 0 10px;
+        gap: 20px;
+      }
+      .lt-bat-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 21px;
+        font-weight: 800;
+        padding: 5px 14px;
+        border-radius: 12px;
+      }
+      .lt-bat-row.strike {
+        background: rgba(56, 189, 248, 0.16);
+        border-left: 4px solid #facc15;
+      }
+      .lt-right {
+        background: rgba(2, 6, 23, 0.52);
+        padding: 14px 24px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 7px;
+        border-left: 1.5px solid rgba(255, 255, 255, 0.12);
+      }
+
+      /* ================= SHARED FULLSCREEN STUDIO FRAME ================= */
+      .studio-bg {
+        width: 100%;
+        height: 100%;
+        background:
+          radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.25), transparent 44%),
+          radial-gradient(circle at 88% 88%, rgba(225, 29, 72, 0.22), transparent 46%),
+          linear-gradient(180deg, #020617 0%, #0b1224 100%);
+        padding: 30px 46px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .studio-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: rgba(15, 23, 42, 0.86);
+        border: 1.5px solid rgba(56, 189, 248, 0.28);
+        padding: 14px 26px;
+        border-radius: 18px;
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
+      }
+      .studio-title {
+        font-size: 28px;
+        font-weight: 900;
+        letter-spacing: 0.4px;
+      }
+      .innings-pills {
+        display: flex;
+        gap: 12px;
+      }
+      .inn-pill {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        padding: 8px 18px;
+        border-radius: 10px;
+        font-size: 18px;
+        font-weight: 800;
+        color: #f1f5f9;
+      }
+      .live-pill {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(220, 38, 38, 0.24);
+        border: 1.5px solid #ef4444;
+        padding: 8px 22px;
+        border-radius: 999px;
+        font-family: "Rajdhani", sans-serif;
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: 2px;
+      }
+      .live-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #ef4444;
+        box-shadow: 0 0 10px #ef4444;
+        animation: pulse 1.2s infinite;
+      }
+
+      .glass-card {
+        background: rgba(15, 23, 42, 0.82);
+        border: 1.5px solid rgba(255, 255, 255, 0.14);
+        border-radius: 22px;
+        padding: 22px 26px;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      }
+      .sec-label {
+        font-family: "Rajdhani", sans-serif;
+        font-size: 18px;
+        font-weight: 800;
+        color: #38bdf8;
+        text-transform: uppercase;
+        letter-spacing: 2.2px;
+        margin-bottom: 12px;
+      }
+
+      /* ================= THEME 2: PRO LIVE MATCH CENTER ================= */
+      .fs-body {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 0.96fr 1.18fr;
+        gap: 22px;
+        min-height: 0;
+      }
+      .fs-col {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        min-height: 0;
+      }
+      .fs-big-score {
+        font-size: 148px;
+        font-weight: 700;
+        line-height: 0.78;
+        display: inline-block;
+        text-shadow: 0 8px 28px rgba(0, 0, 0, 0.6);
+      }
+      .fs-meta-bar {
+        display: flex;
+        gap: 14px;
+        margin-top: 16px;
+        flex-wrap: wrap;
+      }
+      .meta-chip {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        padding: 8px 18px;
+        border-radius: 12px;
+        font-size: 22px;
+        font-weight: 800;
+        color: #f1f5f9;
+      }
+      .status-strip {
+        margin-top: 16px;
+        background: rgba(250, 204, 21, 0.14);
+        border-left: 5px solid #facc15;
+        padding: 13px 20px;
+        border-radius: 12px;
+        font-size: 24px;
+        font-weight: 800;
+        color: #fde047;
+      }
+
+      .proj-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 20px;
+      }
+      .proj-table th {
+        text-align: center;
+        padding: 9px;
+        color: #94a3b8;
+        font-weight: 800;
+        border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);
+      }
+      .proj-table th:first-child,
+      .proj-table td:first-child {
+        text-align: left;
+        color: #38bdf8;
+        font-weight: 800;
+      }
+      .proj-table td {
+        text-align: center;
+        padding: 11px 8px;
+        font-weight: 800;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .proj-table td:nth-child(2) {
+        color: #fde047;
+        background: rgba(250, 204, 21, 0.1);
+        border-radius: 6px;
+      }
+
+      .p-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1.5px solid rgba(255, 255, 255, 0.1);
+        padding: 12px 20px;
+        border-radius: 16px;
+        margin-bottom: 10px;
+      }
+      .p-card.strike {
+        background: linear-gradient(90deg, rgba(56, 189, 248, 0.18), rgba(15, 23, 42, 0.7));
+        border-color: #facc15;
+        box-shadow: 0 0 22px rgba(250, 204, 21, 0.18);
+      }
+
+      .timeline-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(255, 255, 255, 0.045);
+        padding: 9px 16px;
+        border-radius: 12px;
+        margin-bottom: 8px;
+      }
+      .ov-tag {
+        font-size: 16px;
+        font-weight: 800;
+        color: #94a3b8;
+        min-width: 82px;
+      }
+      .ov-tot {
+        font-size: 18px;
+        font-weight: 900;
+        color: #fde047;
+        min-width: 56px;
+        text-align: right;
+      }
+
+      .studio-footer {
+        display: grid;
+        grid-template-columns: 1.65fr 1fr;
+        gap: 18px;
+      }
+      .comm-bar {
+        background: rgba(15, 23, 42, 0.94);
+        border-left: 5px solid #38bdf8;
+        padding: 14px 20px;
+        border-radius: 12px;
+        font-size: 21px;
+        font-weight: 700;
+        overflow: hidden;
+        position: relative;
+        white-space: nowrap;
+      }
+      .comm-scroll {
+        display: inline-block;
+        padding-left: 100%;
+        animation: marquee 24s linear infinite;
+      }
+      .ticker-bar {
+        background: linear-gradient(90deg, var(--team-primary), #4f46e5);
+        padding: 14px 22px;
+        border-radius: 12px;
+        font-size: 21px;
+        font-weight: 800;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* ================= THEME 3: FULL SCORECARD + YET TO BAT ================= */
+      .sc-body {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.52fr 0.88fr;
+        gap: 22px;
+        min-height: 0;
+      }
+      .sc-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 21px;
+      }
+      .sc-table th {
+        text-align: right;
+        padding: 12px 14px;
+        color: #94a3b8;
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.14);
+      }
+      .sc-table th:nth-child(1),
+      .sc-table th:nth-child(2),
+      .sc-table td:nth-child(1),
+      .sc-table td:nth-child(2) {
+        text-align: left;
+      }
+      .sc-table td {
+        padding: 13px 14px;
+        font-weight: 700;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .sc-table tr.batting {
+        background: rgba(56, 189, 248, 0.16);
+      }
+      .sc-table tr.batting td:first-child {
+        color: #38bdf8;
+        font-weight: 900;
+      }
+      .sc-table td.runs-col {
+        color: #fde047;
+        font-size: 32px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .sc-extras {
+        margin-top: 16px;
+        background: rgba(255, 255, 255, 0.07);
+        padding: 14px 18px;
+        border-radius: 12px;
+        display: flex;
+        justify-content: space-between;
+        font-size: 20px;
+        font-weight: 800;
+      }
+
+      .ytb-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .ytb-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(255, 255, 255, 0.055);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 10px 14px;
+        border-radius: 14px;
+      }
+      .ytb-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: radial-gradient(circle at 50% 30%, #334155, #0f172a);
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        flex-shrink: 0;
+      }
+
+      /* ================= THEME 4: WATCH-ALONG SIDE CARD ================= */
+      .wa-card {
+        position: absolute;
+        top: 36px;
+        right: 40px;
+        width: 465px;
+        background: rgba(7, 11, 22, 0.96);
+        border: 2px solid rgba(56, 189, 248, 0.45);
+        border-top: 6px solid var(--team-primary);
+        border-radius: 22px;
+        padding: 24px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+
+      /* ================= THEME 5: MINIMAL TV BUG ================= */
+      .min-bug {
+        position: absolute;
+        top: 32px;
+        left: 42px;
+        background: rgba(7, 11, 22, 0.96);
+        border: 2px solid rgba(56, 189, 248, 0.45);
+        border-left: 8px solid var(--team-primary);
+        border-radius: 999px;
+        padding: 8px 30px 8px 14px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+      }
+
+      /* ================= WAGON WHEEL FLOATING OVERLAY ================= */
+      #wagon-wheel-box {
+        position: fixed;
+        top: 120px;
+        left: 52px;
+        width: 390px;
+        background: rgba(7, 11, 22, 0.96);
+        border: 2px solid rgba(56, 189, 248, 0.5);
+        border-radius: 22px;
+        padding: 20px;
+        box-shadow: 0 25px 65px rgba(0, 0, 0, 0.88);
+        z-index: 900;
+        opacity: 0;
+        transform: translateX(-40px) scale(0.95);
+        pointer-events: none;
+        transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      #wagon-wheel-box.show {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+      .ww-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        font-family: "Rajdhani", sans-serif;
+        font-size: 19px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        color: #38bdf8;
+      }
+      .ww-legend {
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        margin-top: 12px;
+        font-size: 14px;
+        font-weight: 800;
+        color: #e2e8f0;
+      }
+      .ww-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+      }
+
+      /* ================= PRO GSAP STINGER ANIMATIONS ================= */
+      #event-banner {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        z-index: 9999;
+        visibility: hidden;
+        opacity: 0;
+      }
+      #event-banner.stadium-mode {
+        align-items: flex-start;
+        padding-top: 96px;
+      }
+      #event-banner.stadium-mode .stinger-stage {
+        transform: scale(0.62);
+        transform-origin: top center;
+      }
+
+      .stinger-stage {
+        position: relative;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .stinger-ribbon {
+        position: relative;
+        overflow: hidden;
+        padding: 36px 135px;
+        border-radius: 22px;
+        text-align: center;
+        border-top: 5px solid rgba(255, 255, 255, 0.75);
+        border-bottom: 5px solid rgba(255, 255, 255, 0.75);
+        box-shadow: 0 32px 105px rgba(0, 0, 0, 0.92);
+        transform: skewX(-10deg);
+      }
+      .stinger-title {
+        font-family: "Teko", sans-serif;
+        font-size: 148px;
+        font-weight: 700;
+        line-height: 0.85;
+        letter-spacing: 6px;
+        text-transform: uppercase;
+        text-shadow: 0 8px 25px rgba(0, 0, 0, 0.55);
+        transform: skewX(10deg);
+      }
+      .stinger-sub {
+        margin-top: 8px;
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: #fef08a;
+        transform: skewX(10deg);
+      }
+
+      .ev-FOUR { background: linear-gradient(135deg, #0369a1, #2563eb, #0284c7); }
+      .ev-SIX { background: linear-gradient(135deg, #6d28d9, #db2777, #9333ea); }
+      .ev-WICKET { background: linear-gradient(135deg, #991b1b, #ef4444, #7f1d1d); }
+      .ev-MILESTONE { background: linear-gradient(135deg, #b45309, #eab308, #ca8a04); }
+      .ev-FREEHIT { background: linear-gradient(135deg, #0f766e, #10b981, #047857); }
+    </style>
+  </head>
+  <body>
+    <!-- THEME 1: LOWER-THIRD -->
+    <div id="theme-lower-third" class="theme">
+      <div class="lt-container">
+        <div class="lt-score-box">
+          <img id="lt-logo" class="lt-logo" src="" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+          <div>
+            <div class="tech-font" style="font-size: 24px; font-weight: 800; letter-spacing: 2px; display: flex; align-items: center;">
+              <span id="lt-team">IND</span><span id="lt-pp" class="pp-badge">PP</span>
+            </div>
+            <div style="display: flex; align-items: baseline;">
+              <span class="lt-runs num-font" id="lt-score">0/0</span>
+              <span class="lt-overs num-font" id="lt-overs">(0.0)</span>
+            </div>
+          </div>
+        </div>
+        <div class="lt-middle">
+          <div id="lt-batsmen" style="display: flex; flex-direction: column; gap: 6px;"></div>
+          <div style="display: flex; flex-direction: column; gap: 10px; border-left: 1.5px solid rgba(255, 255, 255, 0.14); padding-left: 22px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; font-size: 21px; font-weight: 800;">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div id="lt-bowler-avatar"></div>
+                <span id="lt-bowler-name">Bowler</span>
+              </div>
+              <span id="lt-bowler-fig" class="num-font" style="font-size: 32px; color: #38bdf8;">0-0 (0.0)</span>
+            </div>
+            <div class="balls-row" id="lt-balls"></div>
+          </div>
+        </div>
+        <div class="lt-right">
+          <div id="lt-status" style="font-size: 19px; font-weight: 800; color: #fde047; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Waiting...</div>
+          <div style="font-size: 17px; font-weight: 800; color: #cbd5e1; display: flex; gap: 16px;">
+            <span id="lt-crr">CRR: 0.00</span><span id="lt-rrr" style="color: #38bdf8;"></span>
+          </div>
+          <div class="wp-wrap" id="lt-wp-wrap" style="display: none;">
+            <div class="wp-labels" style="font-size: 14px;"><span id="lt-wp-l"></span><span id="lt-wp-r"></span></div>
+            <div class="wp-track" style="height: 8px;"><div class="wp-fill" id="lt-wp-fill"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THEME 2: PRO LIVE MATCH CENTER (FULL SCREEN) -->
+    <div id="theme-fullscreen" class="theme active">
+      <div class="studio-bg">
+        <div class="studio-header">
+          <div class="studio-title" id="fs-title">LIVE CRICKET MATCH</div>
+          <div class="innings-pills" id="fs-innings"></div>
+          <div class="live-pill"><div class="live-dot"></div><span id="fs-channel">LIVE CRICKET</span></div>
+        </div>
+
+        <div class="fs-body">
+          <div class="fs-col">
+            <div class="glass-card">
+              <div style="display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 18px;">
+                  <img id="fs-logo" style="width: 96px; height: 96px; object-fit: cover; border: 3px solid rgba(255,255,255,0.85); background: rgba(255,255,255,0.08); border-radius: 50%;" src="" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+                  <div>
+                    <div style="display: flex; align-items: center;">
+                      <span id="fs-team" class="tech-font" style="font-size: 48px; font-weight: 900; color: #38bdf8; letter-spacing: 2px;">IND</span>
+                      <span id="fs-pp" class="pp-badge" style="font-size: 16px; padding: 4px 12px;">POWERPLAY</span>
+                    </div>
+                    <div id="fs-ball-event" style="font-size: 19px; font-weight: 800; color: #cbd5e1; margin-top: 2px;"></div>
+                  </div>
+                </div>
+                <div class="fs-big-score num-font" id="fs-score">0/0</div>
+              </div>
+
+              <div class="fs-meta-bar">
+                <div class="meta-chip" id="fs-overs">Overs: 0.0</div>
+                <div class="meta-chip" id="fs-crr">CRR: 0.00</div>
+                <div class="meta-chip" id="fs-rrr" style="display: none; color: #38bdf8;"></div>
+              </div>
+              <div class="status-strip" id="fs-status">Waiting for live data...</div>
+
+              <div class="wp-wrap" id="fs-wp-wrap" style="display: none; margin-top: 18px;">
+                <div class="sec-label" style="margin-bottom: 6px;">Win Probability</div>
+                <div class="wp-labels" style="font-size: 18px;"><span id="fs-wp-l"></span><span id="fs-wp-r"></span></div>
+                <div class="wp-track" style="height: 12px;"><div class="wp-fill" id="fs-wp-fill"></div></div>
+              </div>
+            </div>
+
+            <div class="glass-card" id="fs-proj-card" style="flex: 1; display: none;">
+              <div class="sec-label">Projected Score (As Per Run Rate)</div>
+              <table class="proj-table" id="fs-proj-table"></table>
+            </div>
+          </div>
+
+          <div class="fs-col">
+            <div class="glass-card">
+              <div class="sec-label">Batters On Crease</div>
+              <div id="fs-batsmen"></div>
+              <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 12px; background: rgba(255,255,255,0.06); padding: 11px 18px; border-radius: 12px; font-size: 18px; font-weight: 800;">
+                <div><span style="color: #94a3b8;">P'ship: </span><span id="fs-pship" style="color: #fde047;">--</span></div>
+                <div><span style="color: #94a3b8;">Last Wkt: </span><span id="fs-lastwkt">--</span></div>
+              </div>
+            </div>
+
+            <div class="glass-card" style="flex: 1;">
+              <div class="sec-label">Current Bowler & Overs Timeline</div>
+              <div class="p-card" style="margin-bottom: 14px;">
+                <div style="display: flex; align-items: center; gap: 16px;">
+                  <div id="fs-bowler-avatar"></div>
+                  <div>
+                    <div style="font-size: 26px; font-weight: 900;" id="fs-bowler-name">Bowler</div>
+                    <div style="font-size: 17px; color: #94a3b8; font-weight: 700;" id="fs-bowler-econ">Econ: --</div>
+                  </div>
+                </div>
+                <div class="num-font" style="font-size: 48px; font-weight: 700; color: #38bdf8; line-height: 0.9;" id="fs-bowler-fig">0-0 (0.0)</div>
+              </div>
+              <div id="fs-timeline"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="studio-footer">
+          <div class="comm-bar"><span id="fs-comm" class="comm-scroll">Live ball-by-ball updates...</span></div>
+          <div class="ticker-bar" id="fs-ticker">Subscribe for Live Cricket Updates!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THEME 3: FULL SCORECARD + YET TO BAT -->
+    <div id="theme-scorecard" class="theme">
+      <div class="studio-bg">
+        <div class="studio-header">
+          <div class="studio-title" id="sc-title">FULL SCORECARD</div>
+          <div class="innings-pills" id="sc-innings"></div>
+          <div class="live-pill"><div class="live-dot"></div><span id="sc-live-score">0/0 (0.0)</span></div>
+        </div>
+
+        <div class="sc-body">
+          <div class="glass-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div class="sec-label">Batting Scorecard</div>
+              <table class="sc-table">
+                <thead>
+                  <tr><th>Batter</th><th>Status</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+                </thead>
+                <tbody id="sc-tbody">
+                  <tr><td colspan="7" style="text-align: center; color: #94a3b8; padding: 40px;">Open CREX Scorecard tab in Chrome to sync full batting card...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="sc-extras" id="sc-extras-box" style="display: none;">
+              <span style="color: #94a3b8;">Extras</span>
+              <span id="sc-extras" style="color: #fde047;"></span>
+            </div>
+          </div>
+
+          <div class="glass-card" style="display: flex; flex-direction: column; gap: 18px;">
+            <div>
+              <div class="sec-label">Yet To Bat</div>
+              <div class="ytb-grid" id="sc-ytb"><div style="color: #94a3b8; font-size: 16px;">Waiting for Scorecard tab...</div></div>
+            </div>
+            <div class="status-strip" id="sc-status" style="margin-top: auto;"></div>
+          </div>
+        </div>
+
+        <div class="studio-footer">
+          <div class="comm-bar"><span id="sc-comm" class="comm-scroll">Live Match Scorecard Synced</span></div>
+          <div class="ticker-bar" id="sc-ticker">Subscribe for Live Cricket Updates!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THEME 4: WATCH-ALONG SIDE CARD -->
+    <div id="theme-watch-along" class="theme">
+      <div class="wa-card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <img id="wa-logo" style="width: 60px; height: 60px; object-fit: cover; border: 2px solid rgba(255,255,255,0.8); border-radius: 50%;" src="" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+            <div>
+              <div class="tech-font" style="font-size: 26px; font-weight: 800; letter-spacing: 1.5px; display: flex; align-items: center;">
+                <span id="wa-team">IND</span><span id="wa-pp" class="pp-badge">PP</span>
+              </div>
+              <div id="wa-overs" style="font-size: 17px; color: #94a3b8; font-weight: 700;">0.0 ov • CRR 0.00</div>
+            </div>
+          </div>
+          <div class="num-font" id="wa-score" style="font-size: 68px; font-weight: 700; line-height: 0.85;">0/0</div>
+        </div>
+        <div id="wa-status" style="font-size: 17px; font-weight: 800; color: #fde047;">Waiting...</div>
+        <div style="height: 1px; background: rgba(255, 255, 255, 0.14);"></div>
+        <div id="wa-batsmen" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        <div style="height: 1px; background: rgba(255, 255, 255, 0.14);"></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 19px; font-weight: 800;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <div id="wa-bowler-avatar"></div>
+            <span id="wa-bowler-name" style="color: #e2e8f0;">Bowler</span>
+          </div>
+          <span id="wa-bowler-fig" class="num-font" style="font-size: 32px; color: #38bdf8;">0-0 (0.0)</span>
+        </div>
+        <div class="balls-row" id="wa-balls"></div>
+        <div class="wp-wrap" id="wa-wp-wrap" style="display: none;">
+          <div class="wp-labels" style="font-size: 14px;"><span id="wa-wp-l"></span><span id="wa-wp-r"></span></div>
+          <div class="wp-track" style="height: 8px;"><div class="wp-fill" id="wa-wp-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- THEME 5: MINIMAL TV BUG -->
+    <div id="theme-minimal-top" class="theme">
+      <div class="min-bug">
+        <img id="min-logo" style="width: 48px; height: 48px; object-fit: cover; border-radius: 50%; border: 2px solid rgba(255,255,255,0.8);" src="" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+        <div class="num-font" id="min-score" style="font-size: 46px; font-weight: 700; line-height: 0.9;">IND 0/0</div>
+        <span id="min-pp" class="pp-badge">PP</span>
+        <div id="min-overs" style="font-size: 20px; color: #cbd5e1; font-weight: 800;">(0.0) • CRR 0.00</div>
+        <div id="min-event" style="display: none; background: #0284c7; padding: 4px 14px; border-radius: 999px; font-size: 16px; font-weight: 900;"></div>
+      </div>
+    </div>
+
+    <!-- THEME 6: LIVE REACTIVE ANIMATED STADIUM -->
+    <div id="theme-live-stadium" class="theme">
+      <canvas id="stadium-canvas" width="1920" height="1080" style="width: 1920px; height: 1080px; display: block;"></canvas>
+    </div>
+
+    <!-- WAGON WHEEL OVERLAY -->
+    <div id="wagon-wheel-box">
+      <div class="ww-header">
+        <span>WAGON WHEEL</span>
+        <span id="ww-count" style="color: #fde047;">0 SHOTS</span>
+      </div>
+      <svg id="ww-svg" viewBox="0 0 300 300" width="100%" height="300">
+        <circle cx="150" cy="150" r="140" fill="#14532d" stroke="#22c55e" stroke-width="3" />
+        <circle cx="150" cy="150" r="110" fill="#166534" opacity="0.45" />
+        <circle cx="150" cy="150" r="68" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="1.5" stroke-dasharray="5 5" />
+        <rect x="143" y="124" width="14" height="52" rx="3" fill="#d6b48c" stroke="#a16207" stroke-width="1" />
+        <g id="ww-lines"></g>
+        <circle cx="150" cy="150" r="4" fill="#ffffff" />
+      </svg>
+      <div class="ww-legend">
+        <span><i class="ww-dot" style="background: #facc15;"></i>1s/2s/3s</span>
+        <span><i class="ww-dot" style="background: #38bdf8;"></i>4s</span>
+        <span><i class="ww-dot" style="background: #c084fc;"></i>6s</span>
+      </div>
+    </div>
+
+    <!-- PRO GSAP EVENT STINGER -->
+    <div id="event-banner">
+      <div class="stinger-stage">
+        <div id="event-ribbon" class="stinger-ribbon ev-SIX">
+          <div id="event-title" class="stinger-title">SIX!</div>
+          <div id="event-sub" class="stinger-sub">MAXIMUM HIT</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const socket = io();
+      let eventDelayTimer = null;
+      let stingerTl = null;
+      let currentTheme = "";
+      let prevScoreKey = "";
+      let lastCommText = "";
+
+      const TEAM_COLORS = {
+        IND: ["#0284c7", "#1e3a8a"], MI: ["#0284c7", "#1e3a8a"], MIE: ["#0284c7", "#1e3a8a"],
+        CSK: ["#ca8a04", "#854d0e"], AUS: ["#ca8a04", "#854d0e"], RCB: ["#dc2626", "#7f1d1d"],
+        KKR: ["#7c3aed", "#4c1d95"], ADKR: ["#7c3aed", "#4c1d95"], PAK: ["#15803d", "#14532d"],
+        SA: ["#15803d", "#14532d"], ENG: ["#e11d48", "#881337"], NZ: ["#334155", "#0f172a"],
+        SRH: ["#ea580c", "#9a3412"], RR: ["#db2777", "#831843"], DC: ["#2563eb", "#1e3a8a"],
+        GT: ["#0f766e", "#134e4a"]
+      };
+
+      function applyTeamTheme(teamCode = "") {
+        const key = String(teamCode).trim().toUpperCase();
+        const [primary, secondary] = TEAM_COLORS[key] || ["#e11d48", "#881337"];
+        document.documentElement.style.setProperty("--team-primary", primary);
+        document.documentElement.style.setProperty("--team-secondary", secondary);
+      }
+
+      function animateThemeEntrance(themeName) {
+        const root = document.getElementById(`theme-${themeName}`);
+        if (!root || themeName === "live-stadium") return;
+        const targets = root.querySelectorAll(".glass-card, .studio-header, .lt-container, .wa-card, .min-bug");
+        if (targets.length) {
+          gsap.fromTo(
+            targets,
+            { y: 24, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.45, stagger: 0.06, ease: "power3.out", clearProps: "transform" }
+          );
+        }
+      }
+
+      function triggerPop(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        gsap.fromTo(el, { scale: 1.18, color: "#fde047" }, { scale: 1, color: "#ffffff", duration: 0.45, ease: "back.out(2)" });
+      }
+
+      function setImg(id, src) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (src) {
+          el.src = src;
+          el.style.display = "block";
+        } else {
+          el.style.display = "none";
+        }
+      }
+
+      function renderAvatar(photo, jersey, name = "", size = "lg") {
+        const initial = (name || "?").replace("*", "").trim().charAt(0).toUpperCase();
+        if (!photo) return `<div class="p-avatar-box ${size}"><div class="p-avatar-fallback">${initial}</div></div>`;
+        return `
+          <div class="p-avatar-box ${size}">
+            <img class="p-avatar-face" src="${photo}" referrerpolicy="no-referrer" onerror="this.style.display='none'" />
+            ${jersey ? `<img class="p-avatar-jersey" src="${jersey}" referrerpolicy="no-referrer" onerror="this.style.display='none'" />` : ""}
+          </div>
+        `;
+      }
+
+      function renderBalls(balls = []) {
+        return balls.slice(-8).map((b) => {
+          const val = String(b).trim().toUpperCase();
+          let cls = "";
+          if (val === "4") cls = "ball-4";
+          else if (val === "6") cls = "ball-6";
+          else if (val.includes("W") && !val.includes("WD")) cls = "ball-W";
+          else if (val === "0") cls = "ball-0";
+          return `<div class="ball-dot ${cls}">${val}</div>`;
+        }).join("");
+      }
+
+      function applyWinProb(prefix, wp) {
+        const wrap = document.getElementById(`${prefix}-wp-wrap`);
+        if (!wrap) return;
+        if (!wp || !wp.team1) { wrap.style.display = "none"; return; }
+        wrap.style.display = "block";
+        document.getElementById(`${prefix}-wp-l`).textContent = `${wp.team1} ${wp.team1Pct}`;
+        document.getElementById(`${prefix}-wp-r`).textContent = `${wp.team2} ${wp.team2Pct}`;
+        const fill = document.getElementById(`${prefix}-wp-fill`);
+        fill.style.width = wp.team1Pct;
+        if (wp.color) fill.style.background = wp.color;
+      }
+
+      function renderWagonWheel(shots = [], show = false) {
+        const box = document.getElementById("wagon-wheel-box");
+        box.classList.toggle("show", Boolean(show));
+        document.getElementById("ww-count").textContent = `${shots.length} SHOTS`;
+
+        const linesSvg = shots.map((s) => {
+          const rad = (s.angle - 90) * (Math.PI / 180);
+          const radius = s.runs >= 6 ? 138 : s.runs === 4 ? 132 : 55 + s.runs * 18;
+          const x2 = 150 + radius * Math.cos(rad);
+          const y2 = 150 + radius * Math.sin(rad);
+          const color = s.runs >= 6 ? "#c084fc" : s.runs === 4 ? "#38bdf8" : "#facc15";
+          const width = s.runs >= 4 ? 3.2 : 2;
+          return `<line x1="150" y1="150" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" opacity="0.92" />`;
+        }).join("");
+
+        document.getElementById("ww-lines").innerHTML = linesSvg;
+      }
+
+      socket.on("state_update", (state) => {
+        const themeChanged = currentTheme !== state.theme;
+        currentTheme = state.theme;
+
+        const m = state.match;
+        document.querySelectorAll(".theme").forEach((el) => el.classList.remove("active"));
+        document.getElementById(`theme-${state.theme}`)?.classList.add("active");
+        if (themeChanged) animateThemeEntrance(state.theme);
+
+        applyTeamTheme(m.battingTeam);
+
+        const scoreText = `${m.runs}/${m.wickets}`;
+        const scoreChanged = prevScoreKey && prevScoreKey !== scoreText;
+        prevScoreKey = scoreText;
+
+        const batsmen = (m.batsmen || []).slice(0, 2);
+        const ballsHtml = renderBalls(m.recentBalls);
+        const activeLogo = state.customFlags?.team1 || m.teamLogo;
+
+        ["lt-pp", "fs-pp", "wa-pp", "min-pp"].forEach((id) =>
+          document.getElementById(id)?.classList.toggle("show", Boolean(m.isPowerplay))
+        );
+        ["lt-logo", "fs-logo", "wa-logo", "min-logo"].forEach((id) => setImg(id, activeLogo));
+
+        const inningsHtml = (m.inningsSummary || []).map((txt) => `<div class="inn-pill">${txt}</div>`).join("");
+        document.getElementById("fs-innings").innerHTML = inningsHtml;
+        document.getElementById("sc-innings").innerHTML = inningsHtml;
+
+        const commText = m.commentary || m.status || "Live ball-by-ball updates...";
+        if (commText !== lastCommText) {
+          lastCommText = commText;
+          document.getElementById("fs-comm").textContent = commText;
+          document.getElementById("sc-comm").textContent = commText;
+        }
+
+        // THEME 1: LOWER-THIRD
+        document.getElementById("lt-team").textContent = m.battingTeam;
+        document.getElementById("lt-score").textContent = scoreText;
+        document.getElementById("lt-overs").textContent = `(${m.overs})`;
+        document.getElementById("lt-batsmen").innerHTML = batsmen.map((b) => {
+          const isStrike = b.onStrike || String(b.name).includes("*");
+          const cleanName = String(b.name).replace("*", "");
+          return `
+            <div class="lt-bat-row ${isStrike ? "strike" : ""}">
+              <div style="display:flex; align-items:center; gap:12px;">
+                ${renderAvatar(b.photo, b.jersey, cleanName, "sm")}
+                <span>${cleanName}${isStrike ? '<i class="strike-dot"></i>' : ""}</span>
+              </div>
+              <div>
+                <span class="num-font" style="font-size:32px; color:#fde047;">${b.runs} (${b.balls})</span>
+                <span style="font-size:14px; color:#94a3b8; margin-left:8px;">${b.fours || 0}×4 ${b.sixes || 0}×6</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+        document.getElementById("lt-bowler-avatar").innerHTML = renderAvatar(m.bowler?.photo, m.bowler?.jersey, m.bowler?.name, "sm");
+        document.getElementById("lt-bowler-name").textContent = m.bowler?.name || "Bowler";
+        document.getElementById("lt-bowler-fig").textContent = m.bowler?.figures || "0-0 (0.0)";
+        document.getElementById("lt-balls").innerHTML = ballsHtml;
+        document.getElementById("lt-status").textContent = m.status || m.title;
+        document.getElementById("lt-crr").textContent = `CRR: ${m.crr}`;
+        document.getElementById("lt-rrr").textContent = m.target || "";
+        applyWinProb("lt", m.winProb);
+
+        // THEME 2: PRO LIVE MATCH CENTER
+        document.getElementById("fs-title").textContent = m.title;
+        document.getElementById("fs-channel").textContent = state.channelName;
+        document.getElementById("fs-team").textContent = m.battingTeam;
+        document.getElementById("fs-score").textContent = scoreText;
+        document.getElementById("fs-overs").textContent = `Overs: ${m.overs}`;
+        document.getElementById("fs-crr").textContent = `CRR: ${m.crr}`;
+        const fsRrr = document.getElementById("fs-rrr");
+        if (m.target) { fsRrr.style.display = "block"; fsRrr.textContent = m.target; }
+        else { fsRrr.style.display = "none"; }
+        document.getElementById("fs-status").textContent = m.status || "Live";
+        document.getElementById("fs-ball-event").textContent = m.ballEvent ? `Last Ball: ${m.ballEvent}` : "";
+        applyWinProb("fs", m.winProb);
+
+        const projCard = document.getElementById("fs-proj-card");
+        if (m.projectedScore && m.projectedScore.headers?.length) {
+          projCard.style.display = "block";
+          const head = `<tr><th>Run Rate</th>${m.projectedScore.headers.map((h) => `<th>${h}</th>`).join("")}</tr>`;
+          const rows = m.projectedScore.rows.map((r) => `<tr><td>${r.overs}</td>${r.values.map((v) => `<td>${v}</td>`).join("")}</tr>`).join("");
+          document.getElementById("fs-proj-table").innerHTML = `<thead>${head}</thead><tbody>${rows}</tbody>`;
+        } else {
+          projCard.style.display = "none";
+        }
+
+        document.getElementById("fs-batsmen").innerHTML = batsmen.map((b) => {
+          const isStrike = b.onStrike || String(b.name).includes("*");
+          const displayName = String(b.fullName || b.name).replace("*", "");
+          return `
+            <div class="p-card ${isStrike ? "strike" : ""}">
+              <div style="display:flex; align-items:center; gap:16px;">
+                ${renderAvatar(b.photo, b.jersey, displayName, "lg")}
+                <div>
+                  <div style="font-size:26px; font-weight:900; display:flex; align-items:center;">
+                    ${displayName}${isStrike ? '<i class="strike-dot"></i>' : ""}
+                  </div>
+                  <div style="font-size:17px; color:#94a3b8; font-weight:700; margin-top:2px;">4s: ${b.fours || 0} &nbsp;|&nbsp; 6s: ${b.sixes || 0} &nbsp;|&nbsp; SR: ${b.sr || "0.00"}</div>
+                </div>
+              </div>
+              <div class="num-font" style="font-size:52px; font-weight:700; color:#fde047; line-height:0.9;">
+                ${b.runs}<span style="font-size:28px; color:#cbd5e1; margin-left:6px;">(${b.balls})</span>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        document.getElementById("fs-pship").textContent = m.partnership || "--";
+        document.getElementById("fs-lastwkt").textContent = m.lastWicket || "--";
+        document.getElementById("fs-bowler-avatar").innerHTML = renderAvatar(m.bowler?.photo, m.bowler?.jersey, m.bowler?.fullName || m.bowler?.name, "lg");
+        document.getElementById("fs-bowler-name").textContent = m.bowler?.fullName || m.bowler?.name || "Bowler";
+        document.getElementById("fs-bowler-econ").textContent = m.bowler?.econ ? `Economy: ${m.bowler.econ}` : "Current Bowler";
+        document.getElementById("fs-bowler-fig").textContent = m.bowler?.figures || "0-0 (0.0)";
+
+        const tl = m.oversTimeline || [];
+        document.getElementById("fs-timeline").innerHTML = tl.length
+          ? tl.map((o) => `
+              <div class="timeline-row">
+                <div class="ov-tag">${o.label}</div>
+                <div class="balls-row" style="flex:1;">${renderBalls(o.balls)}</div>
+                <div class="ov-tot">${o.total}</div>
+              </div>
+            `).join("")
+          : `<div class="balls-row">${ballsHtml}</div>`;
+
+        document.getElementById("fs-ticker").textContent = state.ticker;
+
+        // THEME 3: FULL SCORECARD + YET TO BAT
+        document.getElementById("sc-title").textContent = `${m.battingTeam} BATTING SCORECARD`;
+        document.getElementById("sc-live-score").textContent = `${m.battingTeam} ${scoreText} (${m.overs})`;
+        document.getElementById("sc-status").textContent = m.status || m.title;
+        document.getElementById("sc-ticker").textContent = state.ticker;
+
+        if (m.battingCard?.length) {
+          document.getElementById("sc-tbody").innerHTML = m.battingCard.map((row) => `
+            <tr class="${row.isBatting ? "batting" : ""}">
+              <td>${row.name}${row.isBatting ? " *" : ""}</td>
+              <td style="color:${row.isBatting ? "#4ade80" : "#94a3b8"}; font-size:17px;">${row.dismissal}</td>
+              <td class="runs-col num-font">${row.runs}</td>
+              <td>${row.balls}</td>
+              <td>${row.fours}</td>
+              <td>${row.sixes}</td>
+              <td style="color:#cbd5e1;">${row.sr}</td>
+            </tr>
+          `).join("");
+        }
+        if (m.extras) {
+          document.getElementById("sc-extras-box").style.display = "flex";
+          document.getElementById("sc-extras").textContent = m.extras;
+        }
+        if (m.yetToBat?.length) {
+          document.getElementById("sc-ytb").innerHTML = m.yetToBat.map((p) => `
+            <div class="ytb-card">
+              ${p.photo ? `<img class="ytb-avatar" src="${p.photo}" referrerpolicy="no-referrer" onerror="this.style.display='none'" />` : ""}
+              <div>
+                <div style="font-size:18px; font-weight:800;">${p.name}</div>
+                <div style="font-size:14px; color:#94a3b8; font-weight:700;">${p.avg}</div>
+              </div>
+            </div>
+          `).join("");
+        }
+
+        // THEME 4: WATCH-ALONG
+        document.getElementById("wa-team").textContent = m.battingTeam;
+        document.getElementById("wa-score").textContent = scoreText;
+        document.getElementById("wa-overs").textContent = `${m.overs} ov • CRR ${m.crr}`;
+        document.getElementById("wa-status").textContent = m.status || m.title;
+        document.getElementById("wa-batsmen").innerHTML = batsmen.map((b) => {
+          const isStrike = b.onStrike || String(b.name).includes("*");
+          const cleanName = String(b.name).replace("*", "");
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:20px; font-weight:800;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                ${renderAvatar(b.photo, b.jersey, cleanName, "md")}
+                <span>${cleanName}${isStrike ? '<i class="strike-dot"></i>' : ""}</span>
+              </div>
+              <span class="num-font" style="font-size:34px; color:#fde047;">${b.runs} (${b.balls})</span>
+            </div>
+          `;
+        }).join("");
+        document.getElementById("wa-bowler-avatar").innerHTML = renderAvatar(m.bowler?.photo, m.bowler?.jersey, m.bowler?.name, "md");
+        document.getElementById("wa-bowler-name").textContent = m.bowler?.name || "Bowler";
+        document.getElementById("wa-bowler-fig").textContent = m.bowler?.figures || "0-0 (0.0)";
+        document.getElementById("wa-balls").innerHTML = ballsHtml;
+        applyWinProb("wa", m.winProb);
+
+        // THEME 5: MINIMAL TV BUG
+        document.getElementById("min-score").textContent = `${m.battingTeam} ${scoreText}`;
+        document.getElementById("min-overs").textContent = `(${m.overs}) • CRR ${m.crr}`;
+        const minEv = document.getElementById("min-event");
+        if (m.ballEvent) { minEv.style.display = "block"; minEv.textContent = m.ballEvent; }
+        else { minEv.style.display = "none"; }
+
+        if (scoreChanged) {
+          ["lt-score", "fs-score", "wa-score", "min-score"].forEach(triggerPop);
+        }
+
+        renderWagonWheel(m.shots || [], state.showWagonWheel);
+
+        if (window.StadiumEngine) {
+          StadiumEngine.updateState(state);
+          StadiumEngine.setActive(state.theme === "live-stadium");
+        }
+      });
+
+      socket.on("ball_update", (ballPayload) => {
+        if (window.StadiumEngine) StadiumEngine.triggerBall(ballPayload);
+      });
+
+      socket.on("trigger_event", (payload) => {
+        const type = typeof payload === "string" ? payload : payload.type;
+        if (window.StadiumEngine) StadiumEngine.triggerAction(type);
+
+        const defaultTitles = {
+          FOUR: "CRACKING FOUR!",
+          SIX: "MAXIMUM SIX!",
+          WICKET: "WICKET!",
+          MILESTONE: "MILESTONE!",
+          FREEHIT: "FREE HIT!"
+        };
+        const banner = document.getElementById("event-banner");
+        const ribbon = document.getElementById("event-ribbon");
+        const isStadium = currentTheme === "live-stadium";
+        banner.classList.toggle("stadium-mode", isStadium);
+
+        clearTimeout(eventDelayTimer);
+        if (stingerTl) stingerTl.kill();
+
+        const playStinger = () => {
+          ribbon.className = `stinger-ribbon ev-${type}`;
+          document.getElementById("event-title").textContent = payload.title || defaultTitles[type] || type;
+          document.getElementById("event-sub").textContent = payload.subtitle || "";
+
+          stingerTl = gsap.timeline();
+          stingerTl
+            .set(banner, { visibility: "visible", opacity: 1 })
+            .fromTo(ribbon, { scaleX: 0.15, scaleY: 0.7, opacity: 0 }, { scaleX: 1, scaleY: 1, opacity: 1, duration: 0.36, ease: "expo.out" })
+            .to(ribbon, { x: type === "WICKET" ? 14 : 0, repeat: type === "WICKET" ? 5 : 0, yoyo: true, duration: 0.06 })
+            .to(ribbon, { duration: isStadium ? 2.0 : 2.6 })
+            .to(ribbon, { scaleX: 0.2, opacity: 0, duration: 0.28, ease: "power2.in" })
+            .set(banner, { visibility: "hidden", opacity: 0, x: 0 });
+        };
+
+        if (isStadium) {
+          eventDelayTimer = setTimeout(playStinger, 1500);
+        } else {
+          playStinger();
+        }
+      });
+    </script>
+  </body>
+</html>

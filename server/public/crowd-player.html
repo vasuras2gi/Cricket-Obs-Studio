@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Socket Event-Based Crowd Audio Engine</title>
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <script>
+    const socket = io();
+
+    // 1. Continuous Ambient Stadium Bed (crowd.mp3)
+    const ambient = new Audio('/audio/crowd.mp3');
+    ambient.loop = true;
+    const BASE_AMBIENT_VOL = 0.32;
+    ambient.volume = BASE_AMBIENT_VOL;
+
+    // 2. Event SFX Players (crowd1 = Boundary/Six Cheer, crowd2 = Wicket Roar)
+    const cheerSfx = new Audio('/audio/crowd1.mp3');
+    const wicketSfx = new Audio('/audio/crowd2.mp3');
+
+    let fadeTimer = null;
+    let ambientBoostTimer = null;
+
+    function startAmbient() {
+      ambient.play().catch(() => {
+        setTimeout(startAmbient, 1500);
+      });
+    }
+    startAmbient();
+
+    function fadeOutAudio(audioEl, durationMs = 1200) {
+      const steps = 20;
+      const stepTime = durationMs / steps;
+      const startVol = audioEl.volume;
+      let count = 0;
+
+      const interval = setInterval(() => {
+        count++;
+        audioEl.volume = Math.max(0, startVol * (1 - count / steps));
+        if (count >= steps) {
+          clearInterval(interval);
+          audioEl.pause();
+          audioEl.currentTime = 0;
+        }
+      }, stepTime);
+    }
+
+    function playEventReaction(sfxEl, holdMs = 4500, targetVol = 1.0) {
+      clearTimeout(fadeTimer);
+
+      // Stop other SFX cleanly so they don't clash
+      [cheerSfx, wicketSfx].forEach((a) => {
+        if (a !== sfxEl) {
+          a.pause();
+          a.currentTime = 0;
+        }
+      });
+
+      sfxEl.currentTime = 0;
+      sfxEl.volume = targetVol;
+      sfxEl.play().catch(() => {});
+
+      fadeTimer = setTimeout(() => {
+        fadeOutAudio(sfxEl, 1200);
+      }, holdMs);
+    }
+
+    function boostAmbientBriefly() {
+      clearTimeout(ambientBoostTimer);
+      ambient.volume = 0.55;
+      ambientBoostTimer = setTimeout(() => {
+        ambient.volume = BASE_AMBIENT_VOL;
+      }, 2200);
+    }
+
+    const WICKET_TYPES = ['WICKET', 'BOWLED', 'CAUGHT', 'HIT_WICKET', 'RUN_OUT', 'LBW', 'STUMPED'];
+    const CHEER_TYPES = ['FOUR', 'SIX', 'MILESTONE', 'FREEHIT'];
+
+    // Trigger on major stinger events (Live CREX + Admin Test Buttons)
+    socket.on('trigger_event', (payload) => {
+      const type = String(typeof payload === 'string' ? payload : payload?.type || '').toUpperCase();
+      if (WICKET_TYPES.includes(type)) {
+        playEventReaction(wicketSfx, 4800, 1.0);
+      } else if (CHEER_TYPES.includes(type)) {
+        playEventReaction(cheerSfx, type === 'SIX' ? 5200 : 4000, 1.0);
+      }
+    });
+
+    // Trigger subtle crowd swell on 1/2/3 runs
+    socket.on('ball_update', (ballPayload) => {
+      const act = String(ballPayload?.action || '').toUpperCase();
+      if (act.startsWith('RUN_')) {
+        boostAmbientBriefly();
+      }
+    });
+  </script>
+</body>
+</html>
+
+
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Crowd Audio Loop</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <script>
+    const tracks = [
+      '/audio/crowd.mp3',
+      '/audio/crowd1.mp3',
+      '/audio/crowd2.mp3'
+    ];
+
+    let index = 0;
+    const audio = new Audio();
+    audio.volume = 1.0; // Base level OBS Audio Mixer se control hoga
+
+    function playNext() {
+      audio.src = tracks[index];
+      audio.play().catch(() => {
+        setTimeout(playNext, 1500);
+      });
+      index = (index + 1) % tracks.length;
+    }
+
+    audio.addEventListener('ended', playNext);
+    audio.addEventListener('error', () => setTimeout(playNext, 500));
+
+    playNext();
+  </script>
+</body>
+</html> -->
