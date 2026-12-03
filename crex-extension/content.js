@@ -1,8 +1,7 @@
 // ============================================================
-// CREX DOM SCRAPER v6 (FIXED BUG + BOWLING CARD + PROFILE URLS)
+// CREX DOM SCRAPER v8 (PHOTOS + HYPHEN TEAMS + SAFE SYNC)
 // ============================================================
 
-// Remove duplicate badge if re-injected
 document.getElementById('obs-sync-badge')?.remove();
 
 const badge = document.createElement('div');
@@ -13,7 +12,7 @@ badge.style.cssText = `
   padding: 8px 14px; border-radius: 999px; font: 700 13px system-ui;
   box-shadow: 0 6px 20px rgba(0,0,0,0.45); pointer-events: none;
 `;
-badge.textContent = 'OBS Sync v6: Scanning...';
+badge.textContent = 'OBS Sync v8: Scanning...';
 document.body.appendChild(badge);
 
 function getText(selector, root = document) {
@@ -73,7 +72,6 @@ function extractPlayers() {
     const fullName = getText('.p-name', card) || getText('.player-wrapper p', card) || shortName;
     if (!shortName) return;
 
-    // const profileUrl = card.querySelector('.batsmen-name a')?.getAttribute('href') || '';
     const profileUrl =
       card.querySelector('a[href*="/player/"]')?.getAttribute('href') ||
       card.closest('a[href*="/player/"]')?.getAttribute('href') ||
@@ -248,20 +246,26 @@ function scrapeLiveTab() {
 }
 
 function scrapeScorecardTab() {
-  // 1. Innings Summary Pills (e.g. DEL 150-10 (20.0), BRD 116-3 (12.3))
   const inningsSummary = [];
   document.querySelectorAll('button, div, span').forEach((el) => {
     if (el.children.length <= 3) {
       const txt = el.textContent.replace(/\s+/g, ' ').trim();
-      if (/^[A-Z]{2,5}\s+\d+[-/]\d+\s*\([\d.]+\)$/.test(txt) && !inningsSummary.includes(txt)) {
+      if (/^[A-Z0-9-]{2,8}\s+\d+[-/]\d+\s*\([\d.]+\)$/.test(txt) && !inningsSummary.includes(txt)) {
         inningsSummary.push(txt);
       }
     }
   });
 
+  const activeTabBtn = document.querySelector('button.active, .tab-active, [class*="active"]');
+  const activeTabTxt = activeTabBtn ? activeTabBtn.textContent.trim() : '';
+  const activeTeamMatch =
+    activeTabTxt.match(/^([A-Z0-9-]{2,8})\b/i) ||
+    (inningsSummary[0] ? inningsSummary[0].match(/^([A-Z0-9-]{2,8})\b/i) : null);
+  const scorecardTeam = activeTeamMatch ? activeTeamMatch[1].toUpperCase() : '';
+
   const tables = Array.from(document.querySelectorAll('table'));
 
-  // 2. Batting Scorecard Table
+  // Batting Scorecard Table
   const battingCard = [];
   const batTable = tables.find((t) => /Batter/i.test(t.textContent) && /SR/i.test(t.textContent));
   if (batTable) {
@@ -273,6 +277,7 @@ function scrapeScorecardTab() {
         const name = cells[0];
         const dismissal = cells.length >= 7 ? cells[1] : '';
         const offset = cells.length >= 7 ? 2 : 1;
+        const imgs = tr.querySelectorAll('img');
         if (name && !/Extras|Total/i.test(name)) {
           battingCard.push({
             name,
@@ -282,6 +287,8 @@ function scrapeScorecardTab() {
             fours: cells[offset + 2] || '0',
             sixes: cells[offset + 3] || '0',
             sr: cells[offset + 4] || '0.00',
+            photo: cleanImgUrl(imgs[0]),
+            jersey: cleanImgUrl(imgs[1]),
             isBatting: /Batting/i.test(dismissal)
           });
         }
@@ -289,7 +296,7 @@ function scrapeScorecardTab() {
     });
   }
 
-  // 3. Bowling Scorecard Table (Matches O, M, R, W, ER / ECO / Econ)
+  // Bowling Scorecard Table
   const bowlingCard = [];
   const bowlTable = tables.find(
     (t) =>
@@ -304,19 +311,22 @@ function scrapeScorecardTab() {
       );
       if (cells.length >= 5 && cells[0] && !/Bowler|Bowling/i.test(cells[0])) {
         const hasMaidens = cells.length >= 6;
+        const imgs = tr.querySelectorAll('img');
         bowlingCard.push({
           name: cells[0],
           overs: cells[1] || '0.0',
           maidens: hasMaidens ? cells[2] : '0',
           runs: hasMaidens ? cells[3] : cells[2],
           wickets: hasMaidens ? cells[4] : cells[3],
-          econ: hasMaidens ? cells[5] : cells[4]
+          econ: hasMaidens ? cells[5] : cells[4],
+          photo: cleanImgUrl(imgs[0]),
+          jersey: cleanImgUrl(imgs[1])
         });
       }
     });
   }
 
-  // 4. Extras
+  // Extras
   let extras = '';
   const allEls = Array.from(document.querySelectorAll('div, tr, p'));
   for (const el of allEls) {
@@ -327,32 +337,32 @@ function scrapeScorecardTab() {
     }
   }
 
-  // 5. Yet To Bat Cards (Name + Avg + Photo + Jersey)
+  // Yet To Bat Cards
   const yetToBat = [];
   const seenNames = new Set();
   document.querySelectorAll('div').forEach((el) => {
     const imgs = el.querySelectorAll('img');
     if (imgs.length === 0 || imgs.length > 2) return;
     const txt = el.textContent.replace(/\s+/g, ' ').trim();
-    if (/Avg:\s*[\d.]+/i.test(txt) && txt.length < 65) {
+    if (/Avg:/i.test(txt) && txt.length < 65) {
       const photo = cleanImgUrl(imgs[0]);
       const jersey = cleanImgUrl(imgs[1]);
-      // const profileUrl = el.querySelector('a')?.getAttribute('href') || '';
       const profileUrl =
         el.querySelector('a[href*="/player/"]')?.getAttribute('href') ||
         el.closest('a[href*="/player/"]')?.getAttribute('href') ||
         '';
-      const avgMatch = txt.match(/Avg:\s*[\d.]+/i);
-      const name = txt.replace(/Avg:\s*[\d.]+/i, '').trim();
+      const avgMatch = txt.match(/Avg:\s*[\d.]*/i);
+      const name = txt.replace(/Avg:\s*[\d.]*/i, '').trim();
       if (name && !seenNames.has(name)) {
         seenNames.add(name);
-        yetToBat.push({ name, avg: avgMatch ? avgMatch[0] : '', photo, jersey, profileUrl });
+        yetToBat.push({ name, avg: avgMatch ? avgMatch[0].trim() : 'Avg: -', photo, jersey, profileUrl });
       }
     }
   });
 
   return {
     source: 'scorecard',
+    scorecardTeam,
     inningsSummary: inningsSummary.slice(0, 2),
     battingCard,
     bowlingCard,
@@ -365,18 +375,16 @@ let lastPayloadStr = '';
 let lastPushTime = 0;
 
 const syncInterval = setInterval(() => {
-  // Stop cleanly if extension was reloaded
   if (!chrome.runtime?.id) {
     clearInterval(syncInterval);
-    badge.textContent = 'OBS Sync v6: Refresh Tab';
+    badge.textContent = 'OBS Sync v8: Refresh Tab';
     badge.style.color = '#facc15';
     badge.style.borderColor = '#facc15';
     return;
   }
 
-  // Ignore /player/ pages for Scorecard sync (instead push profile to server cache)
   if (/\/player\//i.test(window.location.pathname)) {
-    badge.textContent = 'OBS Sync v6: Player Profile Ready';
+    badge.textContent = 'OBS Sync v8: Player Profile Ready';
     badge.style.color = '#38bdf8';
     badge.style.borderColor = '#38bdf8';
     return;
@@ -392,26 +400,31 @@ const syncInterval = setInterval(() => {
 
   const hasLiveCard = Boolean(document.querySelector('.live-score-card'));
 
-  // Don't overwrite OBS with 0/0 when on CREX homepage/news pages
   if (!isScorecard && !hasLiveCard) {
-    badge.textContent = 'OBS Sync v6: Open a Live Match';
+    badge.textContent = 'OBS Sync v8: Open a Live Match';
     badge.style.color = '#94a3b8';
     badge.style.borderColor = '#64748b';
     return;
   }
 
-  const payload = isScorecard ? scrapeScorecardTab() : scrapeLiveTab();
+  let payload;
+  try {
+    payload = isScorecard ? scrapeScorecardTab() : scrapeLiveTab();
+  } catch (err) {
+    console.warn('[OBS Sync v8] Scrape error:', err);
+    return;
+  }
+
   const payloadStr = JSON.stringify(payload);
   const now = Date.now();
 
-  // Send if changed OR every 5s as a heartbeat (recovers after server restart)
   if (payloadStr === lastPayloadStr && now - lastPushTime < 5000) return;
 
   try {
     chrome.runtime.sendMessage({ type: 'PUSH_SCORE', payload }, (res) => {
       if (chrome.runtime.lastError || !res || !res.ok) {
         lastPayloadStr = '';
-        badge.textContent = 'OBS Sync v6: Server Offline';
+        badge.textContent = 'OBS Sync v8: Server Offline';
         badge.style.color = '#f87171';
         badge.style.borderColor = '#f87171';
         return;
@@ -421,11 +434,11 @@ const syncInterval = setInterval(() => {
       lastPushTime = Date.now();
 
       if (isScorecard) {
-        badge.textContent = `OBS Sync v6: SCORECARD (${payload.battingCard.length}B / ${payload.bowlingCard.length}W)`;
+        badge.textContent = `OBS Sync v8: SCORECARD (${payload.battingCard.length}B / ${payload.bowlingCard.length}W)`;
         badge.style.color = '#facc15';
         badge.style.borderColor = '#facc15';
       } else {
-        badge.textContent = `OBS Sync v6: LIVE (${payload.battingTeam} ${payload.runs}/${payload.wickets})`;
+        badge.textContent = `OBS Sync v8: LIVE (${payload.battingTeam} ${payload.runs}/${payload.wickets})`;
         badge.style.color = '#4ade80';
         badge.style.borderColor = '#4ade80';
       }

@@ -82,6 +82,10 @@
             <button id="pop-partnership" onclick="setPopup('partnership')" class="blue">Over / Partnership Ring</button>
             <button id="pop-full_scorecard" onclick="setPopup('full_scorecard')" class="purple">Full Scorecard + YTB</button>
             <button id="pop-innings_summary" onclick="setPopup('innings_summary')" class="gold">Innings End Summary</button>
+            <button id="pop-batting_team" onclick="setPopup('batting_team')" class="blue">🏏 Batting Team Card</button>
+            <button id="pop-bowling_team" onclick="setPopup('bowling_team')" class="gold">⚾ Bowling Team Card</button>
+            <button id="pop-team1_players" onclick="setPopup('team1_players')" class="green">Team 1 Players</button>
+            <button id="pop-team2_players" onclick="setPopup('team2_players')" class="purple">Team 2 Players</button>
           </div>
           <div style="margin-top:12px; display:flex; gap:10px;">
             <input id="pred-input" style="margin:0;" placeholder="Live Prediction Text (e.g. IND projected 190+! Who wins?)" />
@@ -273,7 +277,7 @@
       adBtn.className = autoDirEnabled ? 'green' : '';
 
       // Highlight active Master Board popup slide
-      ['none', 'partnership', 'full_scorecard', 'innings_summary', 'prediction'].forEach((p) => {
+      ['none', 'partnership', 'full_scorecard', 'innings_summary', 'prediction', 'batting_team', 'bowling_team', 'team1_players', 'team2_players'].forEach((p) => {
         document.getElementById(`pop-${p}`)?.classList.toggle('active', state.activePopup === p);
       });
 

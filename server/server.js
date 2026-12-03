@@ -237,6 +237,7 @@ async function fetchCrexCareer(profileUrl) {
 let state = {
   customFlags: { team1: '', team2: '' },
   customColors: { bat: '', bowl: '' },
+  playerPhotos: {},
   theme: "fullscreen",
   activePopup: "none",
   spotlightPlayer: null,
@@ -296,6 +297,7 @@ let state = {
     bowlingCard: [],
     extras: "",
     yetToBat: [],
+    teamCards: {}, // Har team ka batting + bowling + YTB alag cache hoga
   },
 };
 
@@ -325,6 +327,14 @@ app.post("/api/score", (req, res) => {
       state.match.bowlingCard = incoming.bowlingCard;
     if (incoming.extras) state.match.extras = incoming.extras;
     if (incoming.yetToBat?.length) state.match.yetToBat = incoming.yetToBat;
+    const teamKey = (incoming.scorecardTeam || state.match.battingTeam || 'TEAM1').toUpperCase();
+    state.match.teamCards[teamKey] = {
+      team: teamKey,
+      battingCard: incoming.battingCard?.length ? incoming.battingCard : (state.match.teamCards[teamKey]?.battingCard || []),
+      bowlingCard: incoming.bowlingCard?.length ? incoming.bowlingCard : (state.match.teamCards[teamKey]?.bowlingCard || []),
+      yetToBat: incoming.yetToBat?.length ? incoming.yetToBat : (state.match.teamCards[teamKey]?.yetToBat || []),
+      extras: incoming.extras || state.match.teamCards[teamKey]?.extras || ''
+    };
     state.scorecardSyncedAt = Date.now();
   } else {
     const prevRuns = Number(state.match.runs) || 0;
@@ -558,6 +568,22 @@ app.post("/api/score", (req, res) => {
 
     state.liveSyncedAt = Date.now();
   }
+
+  // Auto-cache every player's photo & jersey across Live & Scorecard tabs
+  const cachePlayerPhoto = (p) => {
+    if (!p || !p.photo) return;
+    const keys = [p.fullName, p.name]
+      .filter(Boolean)
+      .map((n) => String(n).replace(/\*|\(c\)|\(wk\)/gi, '').trim().toLowerCase());
+    keys.forEach((k) => {
+      if (k) state.playerPhotos[k] = { photo: p.photo, jersey: p.jersey || '' };
+    });
+  };
+  (state.match.batsmen || []).forEach(cachePlayerPhoto);
+  if (state.match.bowler) cachePlayerPhoto(state.match.bowler);
+  (state.match.yetToBat || []).forEach(cachePlayerPhoto);
+  (state.match.battingCard || []).forEach(cachePlayerPhoto);
+  (state.match.bowlingCard || []).forEach(cachePlayerPhoto);
 
   state.lastUpdated = Date.now();
   io.emit("state_update", state);
