@@ -3,6 +3,7 @@ const http = require("http");
 const { Server } = require("socket.io");
 const cors = require("cors");
 const path = require("path");
+const os = require("os");
 
 const app = express();
 const server = http.createServer(app);
@@ -35,6 +36,18 @@ function getShotAngle(commentary = "") {
     }
   }
   return Math.floor(Math.random() * 360);
+}
+
+function getLocalIp() {
+  const nets = os.networkInterfaces();
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name]) {
+      if (net.family === "IPv4" && !net.internal) {
+        return net.address;
+      }
+    }
+  }
+  return "localhost";
 }
 
 function detectWicketAction(text = "") {
@@ -738,9 +751,11 @@ io.on("connection", (socket) => {
 });
 
 const PORT = 5000;
+const LOCAL_IP = getLocalIp();
 server.listen(PORT, () => {
   console.log(`\n🚀 Broadcast Server Running!`);
   console.log(`🔥 Master Pro Board : http://localhost:${PORT}/pro`);
   console.log(`📺 Standard Overlay : http://localhost:${PORT}/overlay`);
   console.log(`🎛️  Admin Controller : http://localhost:${PORT}/admin\n`);
+  console.log(`📱 PHONE ADMIN URL  : http://${LOCAL_IP}:${PORT}/admin  <-- Phone me ye kholein\n`);
 });
