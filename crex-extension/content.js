@@ -1,5 +1,5 @@
 // ============================================================
-// CREX DOM SCRAPER v8 (PHOTOS + HYPHEN TEAMS + SAFE SYNC)
+// CREX DOM SCRAPER v11 (LIVE + SCORECARD + FULL MATCH DETAILS)
 // ============================================================
 
 document.getElementById('obs-sync-badge')?.remove();
@@ -12,7 +12,7 @@ badge.style.cssText = `
   padding: 8px 14px; border-radius: 999px; font: 700 13px system-ui;
   box-shadow: 0 6px 20px rgba(0,0,0,0.45); pointer-events: none;
 `;
-badge.textContent = 'OBS Sync v8: Scanning...';
+badge.textContent = 'OBS Sync v11: Scanning...';
 document.body.appendChild(badge);
 
 function getText(selector, root = document) {
@@ -23,6 +23,12 @@ function getText(selector, root = document) {
 function cleanImgUrl(imgEl) {
   const src = imgEl?.getAttribute('src') || '';
   return src.startsWith('http') ? src : '';
+}
+
+function cleanRowName(cellEl, fallbackText = '') {
+  const linkTxt = cellEl?.querySelector('a')?.textContent?.replace(/\s+/g, ' ').trim();
+  const raw = linkTxt || fallbackText || '';
+  return raw.replace(/\b(IMPACT|SUB|BATTING)\b/gi, '').replace(/\s+/g, ' ').trim();
 }
 
 function parseScore(raw) {
@@ -57,13 +63,8 @@ function extractPlayers() {
   const cards = Array.from(document.querySelectorAll('app-match-live-player .batsmen-partnership'));
   const batsmen = [];
   let bowler = {
-    name: 'Bowler',
-    fullName: 'Bowler',
-    figures: '0-0 (0.0)',
-    econ: '',
-    photo: '',
-    jersey: '',
-    profileUrl: ''
+    name: 'Bowler', fullName: 'Bowler', figures: '0-0 (0.0)',
+    econ: '', photo: '', jersey: '', profileUrl: ''
   };
 
   cards.forEach((card) => {
@@ -74,27 +75,21 @@ function extractPlayers() {
 
     const profileUrl =
       card.querySelector('a[href*="/player/"]')?.getAttribute('href') ||
-      card.closest('a[href*="/player/"]')?.getAttribute('href') ||
-      '';
+      card.closest('a[href*="/player/"]')?.getAttribute('href') || '';
     const imgs = Array.from(card.querySelectorAll('.batsmen-image img'));
     const photo = cleanImgUrl(imgs[0]);
     const jersey = cleanImgUrl(imgs[1]);
 
-    const scoreParts = Array.from(card.querySelectorAll('.batsmen-score p')).map((p) =>
-      p.textContent.trim()
-    );
+    const scoreParts = Array.from(card.querySelectorAll('.batsmen-score p')).map((p) => p.textContent.trim());
     const statText = getText('.player-strike-wrapper', card);
 
     if (isBowler) {
       const econMatch = statText.match(/Econ:\s*([\d.]+)/i);
       bowler = {
-        name: shortName,
-        fullName,
+        name: shortName, fullName,
         figures: scoreParts.join(' ') || '0-0 (0.0)',
         econ: econMatch ? econMatch[1] : '',
-        photo,
-        jersey,
-        profileUrl
+        photo, jersey, profileUrl
       };
     } else {
       const onStrike = Boolean(card.querySelector('.circle-strike-icon'));
@@ -107,15 +102,7 @@ function extractPlayers() {
       batsmen.push({
         name: onStrike ? `${shortName}*` : shortName,
         fullName: onStrike ? `${fullName}*` : fullName,
-        onStrike,
-        runs,
-        balls,
-        fours,
-        sixes,
-        sr,
-        photo,
-        jersey,
-        profileUrl
+        onStrike, runs, balls, fours, sixes, sr, photo, jersey, profileUrl
       });
     }
   });
@@ -125,53 +112,34 @@ function extractPlayers() {
 
 function extractOversTimeline() {
   const slides = Array.from(document.querySelectorAll('.overs-timeline .overs-slide'));
-  return slides
-    .slice(-3)
-    .map((slide) => {
-      const label = getText('.content > span', slide);
-      const balls = Array.from(slide.querySelectorAll('.over-ball'))
-        .map((b) => b.textContent.trim())
-        .filter((t) => t && t.length <= 4);
-      const total = getText('.total', slide);
-      return { label, balls, total };
-    })
-    .filter((o) => o.label);
+  return slides.slice(-3).map((slide) => {
+    const label = getText('.content > span', slide);
+    const balls = Array.from(slide.querySelectorAll('.over-ball'))
+      .map((b) => b.textContent.trim()).filter((t) => t && t.length <= 4);
+    const total = getText('.total', slide);
+    return { label, balls, total };
+  }).filter((o) => o.label);
 }
 
 function extractProjectedScore() {
   const host = document.querySelector('app-match-projected-score');
   if (!host) return null;
-  const headers = Array.from(host.querySelectorAll('.pr-table-head .rr-data')).map((el) =>
-    el.textContent.trim()
-  );
-  const overLabels = Array.from(host.querySelectorAll('.bg-projected .over-text')).map((el) =>
-    el.textContent.trim()
-  );
+  const headers = Array.from(host.querySelectorAll('.pr-table-head .rr-data')).map((el) => el.textContent.trim());
+  const overLabels = Array.from(host.querySelectorAll('.bg-projected .over-text')).map((el) => el.textContent.trim());
   const rows = Array.from(host.querySelectorAll('table.p-score tbody tr')).map((tr, i) => ({
     overs: overLabels[i] || '',
     values: Array.from(tr.querySelectorAll('.over-data')).map((td) => td.textContent.trim())
   }));
-
   if (!headers.length || !rows.length) return null;
   return { headers, rows };
 }
 
 function extractWinProb() {
-  const teams = Array.from(document.querySelectorAll('.odds-session-left .teamNameScreenText')).map((e) =>
-    e.textContent.trim()
-  );
-  const pcts = Array.from(document.querySelectorAll('.odds-session-left .percentageScreenText')).map((e) =>
-    e.textContent.trim()
-  );
+  const teams = Array.from(document.querySelectorAll('.odds-session-left .teamNameScreenText')).map((e) => e.textContent.trim());
+  const pcts = Array.from(document.querySelectorAll('.odds-session-left .percentageScreenText')).map((e) => e.textContent.trim());
   const barEl = document.getElementById('favTeamProgress');
   if (teams.length >= 2 && pcts.length >= 2) {
-    return {
-      team1: teams[0],
-      team1Pct: pcts[0],
-      team2: teams[1],
-      team2Pct: pcts[1],
-      color: barEl?.style?.background || '#38bdf8'
-    };
+    return { team1: teams[0], team1Pct: pcts[0], team2: teams[1], team2Pct: pcts[1], color: barEl?.style?.background || '#38bdf8' };
   }
   return null;
 }
@@ -182,9 +150,7 @@ function extractLatestCommentary() {
     const over = getText('.cm-b-over', card);
     const pair = getText('.cm-b-comment-c1', card);
     const desc = getText('.cm-b-comment-c2', card);
-    if (desc || over) {
-      return [over, pair, desc].filter(Boolean).join(' • ');
-    }
+    if (desc || over) return [over, pair, desc].filter(Boolean).join(' • ');
   }
   return '';
 }
@@ -192,144 +158,127 @@ function extractLatestCommentary() {
 function scrapeLiveTab() {
   const rawTitle = getText('h1.name-wrapper') || document.title.replace(' | CREX', '');
   const title = rawTitle.replace(/\s*live$/i, '').trim();
-
   const battingTeam = extractTeamName();
   const teamLogo = cleanImgUrl(document.querySelector('.team-inning .team-img img'));
   const isPowerplay = Boolean(document.querySelector('.team-name.team-1 .pp-icon'));
-
   const rawScore = getText('.team-score .runs > span:first-child') || getText('.team-score .runs');
   const { runs, wickets } = parseScore(rawScore);
-
   const overs = getText('.team-score .over-text') || '0.0';
   const { crr, rrr } = extractRates();
-
   const status = getText('.final-result.comment') || getText('.final-result') || title;
   const ballEvent = getText('.team-result .result-box');
-
   const { batsmen, bowler } = extractPlayers();
   const oversTimeline = extractOversTimeline();
   const projectedScore = extractProjectedScore();
-
   const balls = Array.from(document.querySelectorAll('.overs-timeline .over-ball'))
-    .map((el) => el.textContent.trim())
-    .filter((t) => t && t.length <= 4)
-    .slice(-6);
-
+    .map((el) => el.textContent.trim()).filter((t) => t && t.length <= 4).slice(-6);
   const partnership = getText('.p-lw-card .p-ship').replace(/^P'ship\s*:\s*/i, '');
   const lastWicket = getText('.p-lw-card .l-wicket').replace(/^Last Wkt\s*:\s*/i, '');
   const winProb = extractWinProb();
   const commentary = extractLatestCommentary();
 
   return {
-    source: 'live',
-    title,
-    battingTeam,
-    teamLogo,
-    isPowerplay,
-    runs,
-    wickets,
-    overs,
-    crr,
-    target: rrr ? `RRR: ${rrr}` : '',
-    status,
-    ballEvent,
-    partnership,
-    lastWicket,
-    winProb,
-    commentary,
+    source: 'live', title, battingTeam, teamLogo, isPowerplay,
+    runs, wickets, overs, crr, target: rrr ? `RRR: ${rrr}` : '',
+    status, ballEvent, partnership, lastWicket, winProb, commentary,
     batsmen: batsmen.length ? batsmen : undefined,
     bowler: bowler.name !== 'Bowler' ? bowler : undefined,
-    recentBalls: balls,
-    oversTimeline,
-    projectedScore
+    recentBalls: balls, oversTimeline, projectedScore
   };
 }
 
 function scrapeScorecardTab() {
   const inningsSummary = [];
+  let scorecardTeam = '';
+
   document.querySelectorAll('button, div, span').forEach((el) => {
     if (el.children.length <= 3) {
       const txt = el.textContent.replace(/\s+/g, ' ').trim();
-      if (/^[A-Z0-9-]{2,8}\s+\d+[-/]\d+\s*\([\d.]+\)$/.test(txt) && !inningsSummary.includes(txt)) {
-        inningsSummary.push(txt);
+      const pillMatch = txt.match(/^([A-Z0-9-]{2,8})\s+\d+[-/]\d+\s*\([\d.]+\)$/);
+      if (pillMatch) {
+        if (!inningsSummary.includes(txt)) inningsSummary.push(txt);
+        const cls = String(el.className || '') + ' ' + String(el.parentElement?.className || '');
+        if (/active|selected/i.test(cls)) scorecardTeam = pillMatch[1].toUpperCase();
       }
     }
   });
 
-  const activeTabBtn = document.querySelector('button.active, .tab-active, [class*="active"]');
-  const activeTabTxt = activeTabBtn ? activeTabBtn.textContent.trim() : '';
-  const activeTeamMatch =
-    activeTabTxt.match(/^([A-Z0-9-]{2,8})\b/i) ||
-    (inningsSummary[0] ? inningsSummary[0].match(/^([A-Z0-9-]{2,8})\b/i) : null);
-  const scorecardTeam = activeTeamMatch ? activeTeamMatch[1].toUpperCase() : '';
+  if (!scorecardTeam && inningsSummary[0]) {
+    scorecardTeam = inningsSummary[0].split(/\s+/)[0].toUpperCase();
+  }
 
   const tables = Array.from(document.querySelectorAll('table'));
 
-  // Batting Scorecard Table
+  // Batting Scorecard
   const battingCard = [];
   const batTable = tables.find((t) => /Batter/i.test(t.textContent) && /SR/i.test(t.textContent));
   if (batTable) {
     batTable.querySelectorAll('tbody tr').forEach((tr) => {
-      const cells = Array.from(tr.querySelectorAll('td')).map((td) =>
-        td.textContent.replace(/\s+/g, ' ').trim()
-      );
+      const tds = Array.from(tr.querySelectorAll('td'));
+      const cells = tds.map((td) => td.textContent.replace(/\s+/g, ' ').trim());
       if (cells.length >= 6) {
-        const name = cells[0];
+        const name = cleanRowName(tds[0], cells[0]);
         const dismissal = cells.length >= 7 ? cells[1] : '';
         const offset = cells.length >= 7 ? 2 : 1;
         const imgs = tr.querySelectorAll('img');
+        const profileUrl = tr.querySelector('a[href*="/player/"]')?.getAttribute('href') || '';
         if (name && !/Extras|Total/i.test(name)) {
           battingCard.push({
-            name,
-            dismissal,
-            runs: cells[offset] || '0',
-            balls: cells[offset + 1] || '0',
-            fours: cells[offset + 2] || '0',
-            sixes: cells[offset + 3] || '0',
+            name, dismissal,
+            runs: cells[offset] || '0', balls: cells[offset + 1] || '0',
+            fours: cells[offset + 2] || '0', sixes: cells[offset + 3] || '0',
             sr: cells[offset + 4] || '0.00',
-            photo: cleanImgUrl(imgs[0]),
-            jersey: cleanImgUrl(imgs[1]),
-            isBatting: /Batting/i.test(dismissal)
+            photo: cleanImgUrl(imgs[0]), jersey: cleanImgUrl(imgs[1]),
+            profileUrl, isBatting: /Batting/i.test(dismissal)
           });
         }
       }
     });
   }
 
-  // Bowling Scorecard Table
+  // Bowling Scorecard
   const bowlingCard = [];
   const bowlTable = tables.find(
-    (t) =>
-      /Bowler|Bowling/i.test(t.textContent) &&
-      /(ER|ECO|Econ)/i.test(t.textContent) &&
+    (t) => /Bowler|Bowling/i.test(t.textContent) && /(ER|ECO|Econ)/i.test(t.textContent) &&
       !/Batter/i.test(t.querySelector('thead')?.textContent || '')
   );
   if (bowlTable) {
     bowlTable.querySelectorAll('tbody tr').forEach((tr) => {
-      const cells = Array.from(tr.querySelectorAll('td')).map((td) =>
-        td.textContent.replace(/\s+/g, ' ').trim()
-      );
+      const tds = Array.from(tr.querySelectorAll('td'));
+      const cells = tds.map((td) => td.textContent.replace(/\s+/g, ' ').trim());
       if (cells.length >= 5 && cells[0] && !/Bowler|Bowling/i.test(cells[0])) {
+        const name = cleanRowName(tds[0], cells[0]);
         const hasMaidens = cells.length >= 6;
         const imgs = tr.querySelectorAll('img');
+        const profileUrl = tr.querySelector('a[href*="/player/"]')?.getAttribute('href') || '';
         bowlingCard.push({
-          name: cells[0],
-          overs: cells[1] || '0.0',
+          name, overs: cells[1] || '0.0',
           maidens: hasMaidens ? cells[2] : '0',
           runs: hasMaidens ? cells[3] : cells[2],
           wickets: hasMaidens ? cells[4] : cells[3],
           econ: hasMaidens ? cells[5] : cells[4],
-          photo: cleanImgUrl(imgs[0]),
-          jersey: cleanImgUrl(imgs[1])
+          photo: cleanImgUrl(imgs[0]), jersey: cleanImgUrl(imgs[1]),
+          profileUrl
         });
+      }
+    });
+  }
+
+  // Fall of Wickets (FOW)
+  const fow = [];
+  const fowTable = tables.find((t) => /Score/i.test(t.textContent) && /Overs/i.test(t.textContent) && /Batter/i.test(t.textContent));
+  if (fowTable) {
+    fowTable.querySelectorAll('tbody tr').forEach((tr) => {
+      const cells = Array.from(tr.querySelectorAll('td')).map((td) => td.textContent.replace(/\s+/g, ' ').trim());
+      if (cells.length >= 3 && /\d+[-/]\d+/.test(cells[1])) {
+        fow.push({ batter: cells[0], score: cells[1], overs: cells[2] });
       }
     });
   }
 
   // Extras
   let extras = '';
-  const allEls = Array.from(document.querySelectorAll('div, tr, p'));
-  for (const el of allEls) {
+  for (const el of document.querySelectorAll('div, tr, p')) {
     const txt = el.textContent.replace(/\s+/g, ' ').trim();
     if (/^Extras\s*:/i.test(txt) && txt.length < 100) {
       extras = txt.replace(/^Extras\s*:\s*/i, '');
@@ -337,7 +286,7 @@ function scrapeScorecardTab() {
     }
   }
 
-  // Yet To Bat Cards
+  // Yet To Bat
   const yetToBat = [];
   const seenNames = new Set();
   document.querySelectorAll('div').forEach((el) => {
@@ -347,10 +296,8 @@ function scrapeScorecardTab() {
     if (/Avg:/i.test(txt) && txt.length < 65) {
       const photo = cleanImgUrl(imgs[0]);
       const jersey = cleanImgUrl(imgs[1]);
-      const profileUrl =
-        el.querySelector('a[href*="/player/"]')?.getAttribute('href') ||
-        el.closest('a[href*="/player/"]')?.getAttribute('href') ||
-        '';
+      const profileUrl = el.querySelector('a[href*="/player/"]')?.getAttribute('href') ||
+        el.closest('a[href*="/player/"]')?.getAttribute('href') || '';
       const avgMatch = txt.match(/Avg:\s*[\d.]*/i);
       const name = txt.replace(/Avg:\s*[\d.]*/i, '').trim();
       if (name && !seenNames.has(name)) {
@@ -361,13 +308,146 @@ function scrapeScorecardTab() {
   });
 
   return {
-    source: 'scorecard',
-    scorecardTeam,
-    inningsSummary: inningsSummary.slice(0, 2),
-    battingCard,
-    bowlingCard,
-    extras,
-    yetToBat
+    source: 'scorecard', scorecardTeam, inningsSummary: inningsSummary.slice(0, 2),
+    battingCard, bowlingCard, fow, extras, yetToBat
+  };
+}
+
+// ==================== MATCH DETAILS (/match-details) SCRAPER ====================
+function scrapeMatchInfoTab() {
+  const bodyText = document.body.innerText || '';
+  const extractLine = (regex) => {
+    const m = bodyText.match(regex);
+    return m ? m[1].replace(/\s+/g, ' ').trim() : '';
+  };
+
+  const rawTitle = getText('h1.name-wrapper') || document.title.replace(' | CREX', '');
+  const title = rawTitle.replace(/\s*(info|match details)$/i, '').trim();
+  const toss = extractLine(/([^\n]*(?:won the toss|opt to|elected to)[^\n]*)/i);
+
+  // Weather & Pitch Report paragraph + Stadium/Venue
+  const weatherReport =
+    extractLine(/Weather\s*&\s*Pitch\s*Report[\s\n]+([^\n]{15,240})/i) ||
+    extractLine(/(Weather in [^\n]{15,220})/i) ||
+    extractLine(/(\d+(?:\.\d+)?\s*°\s*C[^\n]{0,60})/i);
+
+  const venue =
+    extractLine(/([A-Za-z0-9 .,'-]{4,60}(?:Stadium|Ground|Oval|Park|Arena)[^\n]{0,40})/i) ||
+    extractLine(/(?:Venue|Stadium)\s*[:\n]\s*([^\n]{5,90})/i) ||
+    getText('.match-venue, .venue-name, .stadium-name');
+
+  const pitch = extractLine(/(?:Pitch|Pace|Spin|Batting|Bowling friendly)\s*[:\n]\s*([^\n]{5,90})/i);
+
+  // Head to Head summary (e.g. "MIE  6 - 3  SW")
+  const h2hMatch = bodyText.match(/Head to Head[\s\S]{0,160}?([A-Z0-9-]{2,8})\s+(\d+\s*-\s*\d+)\s+([A-Z0-9-]{2,8})/i);
+  const headToHead = h2hMatch ? { team1: h2hMatch[1], score: h2hMatch[2], team2: h2hMatch[3] } : null;
+
+  // Head to Head Recent Matches List (e.g. MIE 168/5 20.0 | SW Won | SW 20.0 174/3)
+  const h2hMatches = [];
+  const h2hBlock = bodyText.match(/Head to Head[\s\S]{0,1400}/i)?.[0] || '';
+  const h2hRowRegex = /([A-Z0-9-]{2,8})\s+(\d+\/\d+\s+[\d.]+)\s+([A-Z0-9- ]{2,18}\s+Won)[^\n]*\n?[^\n]{0,45}\s+([A-Z0-9-]{2,8})\s+([\d.]+\s+\d+\/\d+|\d+\/\d+\s+[\d.]+)/gi;
+  let hm;
+  while ((hm = h2hRowRegex.exec(h2hBlock)) !== null && h2hMatches.length < 5) {
+    h2hMatches.push({
+      t1: hm[1].trim(),
+      s1: hm[2].trim(),
+      result: hm[3].trim(),
+      t2: hm[4].trim(),
+      s2: hm[5].trim()
+    });
+  }
+
+  // Team Comparison (Matches Played, Win, Avg Score, Highest Score, Lowest Score)
+  const teamComparison = [];
+  const compBlock = bodyText.match(/Team Comparison[\s\S]{0,900}/i)?.[0] || '';
+  const compLabels = ['Matches Played', 'Win', 'Avg Score', 'Highest Score', 'Lowest Score'];
+  compLabels.forEach((lbl) => {
+    const r = new RegExp(`([\\d.%]+)\\s+${lbl}\\s+([\\d.%]+)`, 'i');
+    const cm = compBlock.match(r);
+    if (cm) teamComparison.push({ label: lbl, v1: cm[1], v2: cm[2] });
+  });
+
+  // Team Form (Last 5 matches W/L/D)
+  const teamForm = [];
+  const formBlock = bodyText.match(/Team Form[\s\S]{0,400}/i)?.[0] || '';
+  const formLines = formBlock.split('\n').map((s) => s.trim()).filter(Boolean);
+  for (let i = 0; i < formLines.length; i++) {
+    const tokens = [];
+    let j = i + 1;
+    while (j < formLines.length && /^[WLDNT*]$/i.test(formLines[j])) {
+      tokens.push(formLines[j].toUpperCase());
+      j++;
+    }
+    if (tokens.length >= 3 && formLines[i].length >= 2 && formLines[i].length <= 24 && !/Team Form|Last 5/i.test(formLines[i])) {
+      teamForm.push({ team: formLines[i], results: tokens.slice(0, 5) });
+      i = j - 1;
+    }
+  }
+
+  // Playing XI Container
+  let xiContainer = document.body;
+  const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, p'));
+  const xiHead = headings.find((el) => el.children.length <= 2 && /Playing XI/i.test(el.textContent) && el.textContent.trim().length < 55);
+  if (xiHead && xiHead.parentElement) xiContainer = xiHead.parentElement;
+
+  let squadTeam = '';
+  const xiTeamsMatch = xiHead?.textContent?.match(/([A-Z0-9-]{2,8})\s*&\s*([A-Z0-9-]{2,8})/i);
+  const xiButtons = Array.from(xiContainer.querySelectorAll('button, [role="tab"], div')).filter((el) => {
+    if (el.children.length > 1) return false;
+    const t = el.textContent.trim().toUpperCase();
+    if (xiTeamsMatch) return t === xiTeamsMatch[1].toUpperCase() || t === xiTeamsMatch[2].toUpperCase();
+    return /^[A-Z0-9-]{2,8}$/.test(t);
+  });
+
+  for (const btn of xiButtons) {
+    const cls = String(btn.className || '');
+    const bg = window.getComputedStyle(btn).backgroundColor || '';
+    const isColoredBg = bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'rgb(255, 255, 255)' && bg !== 'transparent';
+    if (/active|selected/i.test(cls) || isColoredBg) {
+      squadTeam = btn.textContent.trim().toUpperCase();
+      break;
+    }
+  }
+  if (!squadTeam && xiTeamsMatch) squadTeam = xiTeamsMatch[1].toUpperCase();
+
+  // Extract EXACT 11 Playing XI Players (stop before "On Bench")
+  const playingXI = [];
+  const seen = new Set();
+  const benchEl = Array.from(xiContainer.querySelectorAll('div, p, h3, h4, span')).find(
+    (el) => el.children.length === 0 && /^On Bench$/i.test(el.textContent.trim())
+  );
+
+  const playerLinks = Array.from(xiContainer.querySelectorAll('a[href*="/player/"], .playing-xi-card, .player-card'));
+  for (const el of playerLinks) {
+    if (benchEl && (benchEl.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+    const imgs = Array.from(el.querySelectorAll('img'));
+    const photo = cleanImgUrl(imgs[0]);
+    const jersey = cleanImgUrl(imgs[1]);
+    const profileUrl = el.getAttribute('href') || el.querySelector('a[href*="/player/"]')?.getAttribute('href') || '';
+    const lines = (el.innerText || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    const name = lines[0] || '';
+    const role = lines[1] || '';
+
+    if (name && name.length >= 2 && name.length <= 36 && !seen.has(name.toLowerCase())) {
+      seen.add(name.toLowerCase());
+      playingXI.push({ name, role, photo, jersey, profileUrl });
+      if (playingXI.length >= 11) break;
+    }
+  }
+
+  return {
+    source: 'info',
+    title,
+    toss,
+    venue,
+    weather: weatherReport,
+    pitch,
+    headToHead,
+    h2hMatches,
+    teamComparison,
+    teamForm: teamForm.slice(0, 2),
+    squadTeam,
+    playingXI
   };
 }
 
@@ -377,68 +457,65 @@ let lastPushTime = 0;
 const syncInterval = setInterval(() => {
   if (!chrome.runtime?.id) {
     clearInterval(syncInterval);
-    badge.textContent = 'OBS Sync v8: Refresh Tab';
+    badge.textContent = 'OBS Sync v11: Refresh Tab';
     badge.style.color = '#facc15';
-    badge.style.borderColor = '#facc15';
     return;
   }
 
-  if (/\/player\//i.test(window.location.pathname)) {
-    badge.textContent = 'OBS Sync v8: Player Profile Ready';
+  const path = window.location.pathname;
+  if (/\/player\//i.test(path)) {
+    badge.textContent = 'OBS Sync v11: Player Profile';
     badge.style.color = '#38bdf8';
-    badge.style.borderColor = '#38bdf8';
     return;
   }
 
-  const isScorecard =
-    /scorecard/i.test(window.location.pathname) ||
-    Boolean(
-      Array.from(document.querySelectorAll('table')).find(
-        (t) => /Batter/i.test(t.textContent) && /SR/i.test(t.textContent)
-      )
-    );
-
+  const isInfo = /\/match-details|\/info(\/|$|\?)|match-info/i.test(path);
+  const isScorecard = !isInfo && (
+    /scorecard/i.test(path) ||
+    Boolean(Array.from(document.querySelectorAll('table')).find((t) => /Batter/i.test(t.textContent) && /SR/i.test(t.textContent)))
+  );
   const hasLiveCard = Boolean(document.querySelector('.live-score-card'));
 
-  if (!isScorecard && !hasLiveCard) {
-    badge.textContent = 'OBS Sync v8: Open a Live Match';
+  if (!isInfo && !isScorecard && !hasLiveCard) {
+    badge.textContent = 'OBS Sync v11: Open a Live Match';
     badge.style.color = '#94a3b8';
-    badge.style.borderColor = '#64748b';
     return;
   }
 
   let payload;
   try {
-    payload = isScorecard ? scrapeScorecardTab() : scrapeLiveTab();
+    payload = isInfo ? scrapeMatchInfoTab() : isScorecard ? scrapeScorecardTab() : scrapeLiveTab();
   } catch (err) {
-    console.warn('[OBS Sync v8] Scrape error:', err);
+    console.warn('[OBS Sync v11] Scrape error:', err);
     return;
   }
 
   const payloadStr = JSON.stringify(payload);
   const now = Date.now();
-
   if (payloadStr === lastPayloadStr && now - lastPushTime < 5000) return;
 
   try {
     chrome.runtime.sendMessage({ type: 'PUSH_SCORE', payload }, (res) => {
       if (chrome.runtime.lastError || !res || !res.ok) {
         lastPayloadStr = '';
-        badge.textContent = 'OBS Sync v8: Server Offline';
+        badge.textContent = 'OBS Sync v11: Server Offline';
         badge.style.color = '#f87171';
-        badge.style.borderColor = '#f87171';
         return;
       }
 
       lastPayloadStr = payloadStr;
       lastPushTime = Date.now();
 
-      if (isScorecard) {
-        badge.textContent = `OBS Sync v8: SCORECARD (${payload.battingCard.length}B / ${payload.bowlingCard.length}W)`;
+      if (isInfo) {
+        badge.textContent = `OBS Sync v11: INFO (${payload.squadTeam || 'XI'}: ${payload.playingXI.length} Players)`;
+        badge.style.color = '#c084fc';
+        badge.style.borderColor = '#c084fc';
+      } else if (isScorecard) {
+        badge.textContent = `OBS Sync v11: SCORECARD (${payload.battingCard.length}B / ${payload.bowlingCard.length}W)`;
         badge.style.color = '#facc15';
         badge.style.borderColor = '#facc15';
       } else {
-        badge.textContent = `OBS Sync v8: LIVE (${payload.battingTeam} ${payload.runs}/${payload.wickets})`;
+        badge.textContent = `OBS Sync v11: LIVE (${payload.battingTeam} ${payload.runs}/${payload.wickets})`;
         badge.style.color = '#4ade80';
         badge.style.borderColor = '#4ade80';
       }

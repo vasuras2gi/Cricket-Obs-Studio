@@ -18,11 +18,15 @@
     const BASE_AMBIENT_VOL = 0.32;
     ambient.volume = BASE_AMBIENT_VOL;
 
-    // 2. Event SFX Players (crowd1 = Boundary/Six Cheer, crowd2 = Wicket Roar)
+    // 2. Event SFX Players
+    // crowd4.mp3 = FOUR | crowd1.mp3 = SIX / MILESTONE / FREEHIT | crowd2.mp3 = WICKET
+    const fourSfx = new Audio('/audio/crowd4.mp3');
     const cheerSfx = new Audio('/audio/crowd1.mp3');
     const wicketSfx = new Audio('/audio/crowd2.mp3');
+    const ALL_SFX = [fourSfx, cheerSfx, wicketSfx];
 
     let fadeTimer = null;
+    let fadeInterval = null;
     let ambientBoostTimer = null;
 
     function startAmbient() {
@@ -33,16 +37,18 @@
     startAmbient();
 
     function fadeOutAudio(audioEl, durationMs = 1200) {
+      clearInterval(fadeInterval);
       const steps = 20;
       const stepTime = durationMs / steps;
       const startVol = audioEl.volume;
       let count = 0;
 
-      const interval = setInterval(() => {
+      fadeInterval = setInterval(() => {
         count++;
         audioEl.volume = Math.max(0, startVol * (1 - count / steps));
         if (count >= steps) {
-          clearInterval(interval);
+          clearInterval(fadeInterval);
+          fadeInterval = null;
           audioEl.pause();
           audioEl.currentTime = 0;
         }
@@ -51,9 +57,11 @@
 
     function playEventReaction(sfxEl, holdMs = 4500, targetVol = 1.0) {
       clearTimeout(fadeTimer);
+      clearInterval(fadeInterval);
+      fadeInterval = null;
 
       // Stop other SFX cleanly so they don't clash
-      [cheerSfx, wicketSfx].forEach((a) => {
+      ALL_SFX.forEach((a) => {
         if (a !== sfxEl) {
           a.pause();
           a.currentTime = 0;
@@ -78,15 +86,17 @@
     }
 
     const WICKET_TYPES = ['WICKET', 'BOWLED', 'CAUGHT', 'HIT_WICKET', 'RUN_OUT', 'LBW', 'STUMPED'];
-    const CHEER_TYPES = ['FOUR', 'SIX', 'MILESTONE', 'FREEHIT'];
+    const SIX_CHEER_TYPES = ['SIX', 'MILESTONE', 'FREEHIT'];
 
     // Trigger on major stinger events (Live CREX + Admin Test Buttons)
     socket.on('trigger_event', (payload) => {
       const type = String(typeof payload === 'string' ? payload : payload?.type || '').toUpperCase();
       if (WICKET_TYPES.includes(type)) {
         playEventReaction(wicketSfx, 4800, 1.0);
-      } else if (CHEER_TYPES.includes(type)) {
-        playEventReaction(cheerSfx, type === 'SIX' ? 5200 : 4000, 1.0);
+      } else if (type === 'FOUR') {
+        playEventReaction(fourSfx, 4200, 1.0);
+      } else if (SIX_CHEER_TYPES.includes(type)) {
+        playEventReaction(cheerSfx, type === 'SIX' ? 5200 : 4200, 1.0);
       }
     });
 

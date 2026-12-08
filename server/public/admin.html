@@ -2,12 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Cricket Broadcast Studio — Control Deck</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
     * { box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
-    body { background: #090d16; color: #f8fafc; margin: 0; padding: 20px; }
-    .shell { max-width: 1320px; margin: auto; display: grid; gap: 16px; }
+    body { background: #090d16; color: #f8fafc; margin: 0; padding: 18px; }
+    .shell { max-width: 1360px; margin: auto; display: grid; gap: 16px; }
 
     .topbar {
       background: linear-gradient(90deg, #0f172a, #1e293b);
@@ -22,7 +23,7 @@
     }
     .card h2 {
       margin: 0 0 12px; font-size: 14px; text-transform: uppercase;
-      letter-spacing: 1.5px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center;
+      letter-spacing: 1.5px; color: #38bdf8; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
     }
     .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
     button {
@@ -38,20 +39,39 @@
     button.purple { background: #7c3aed; }
     button.gold { background: #ca8a04; color: #090d16; }
 
-    input {
+    input, select {
       background: #090d16; color: #f8fafc; border: 1px solid #334155;
       padding: 10px 12px; border-radius: 9px; width: 100%; margin-bottom: 10px; font-size: 14px;
     }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .grid-half { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .pill { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; background: #334155; }
     .pill.live { background: #16a34a; }
     .hotkey { font-size: 11px; background: rgba(0,0,0,0.35); padding: 2px 6px; border-radius: 5px; margin-left: 6px; opacity: 0.8; }
 
     .player-chip {
       display: flex; align-items: center; gap: 8px;
-      background: #0f172a; border: 1px solid #38bdf8; padding: 8px 12px;
+      background: #0f172a; padding: 7px 11px; font-size: 13px;
     }
     .player-chip img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+
+    .toggle-row {
+      display: flex; align-items: center; gap: 10px;
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+      padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 18px; height: 18px; margin: 0; accent-color: #22c55e; cursor: pointer;
+    }
+
+    @media (max-width: 820px) {
+      body { padding: 10px; }
+      .topbar { padding: 14px; }
+      #live-preview { font-size: 18px !important; }
+      .grid-2, .grid-3, .grid-half { grid-template-columns: 1fr !important; }
+      .btn-row button { flex: 1 1 46%; padding: 13px 12px; font-size: 14px; }
+      .hotkey { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -62,46 +82,51 @@
         <div style="font-size:13px; font-weight:800; color:#38bdf8; letter-spacing:1.5px;">🏏 CRICKET BROADCAST STUDIO — CONTROL DECK</div>
         <div id="live-preview" style="font-size:22px; font-weight:900; margin-top:4px;">Waiting for CREX data...</div>
       </div>
-      <div style="display:flex; align-items:center; gap:10px;">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <button id="btn-auto-dir" onclick="toggleAutoDirector()" class="green">Auto-Director: ON</button>
         <div id="sync-status" class="pill">No Data Yet</div>
       </div>
     </div>
 
     <div class="grid-2">
-      <!-- LEFT COLUMN: LIVE DIRECTOR CONTROLS -->
+      <!-- LEFT COLUMN -->
       <div class="col">
-        <!-- MASTER PRO SLIDES -->
+        <!-- 1. MASTER PRO SLIDES -->
         <div class="card">
           <h2>
             <span>1. Master Board Slides (/pro)</span>
-            <span style="font-size:12px; color:#94a3b8; text-transform:none;">Hotkeys: Esc = Main Board</span>
+            <span style="font-size:12px; color:#94a3b8; text-transform:none;">Hotkey: Esc = Main Board</span>
           </h2>
           <div class="btn-row">
             <button id="pop-none" onclick="setPopup('none')" class="red">Main Master Board <span class="hotkey">ESC</span></button>
+            <button id="pop-cric_live" onclick="setPopup('cric_live')" class="green">🔥 CricTalks Live Board</button>
             <button id="pop-partnership" onclick="setPopup('partnership')" class="blue">Over / Partnership Ring</button>
             <button id="pop-full_scorecard" onclick="setPopup('full_scorecard')" class="purple">Full Scorecard + YTB</button>
             <button id="pop-innings_summary" onclick="setPopup('innings_summary')" class="gold">Innings End Summary</button>
             <button id="pop-batting_team" onclick="setPopup('batting_team')" class="blue">🏏 Batting Team Card</button>
             <button id="pop-bowling_team" onclick="setPopup('bowling_team')" class="gold">⚾ Bowling Team Card</button>
-            <button id="pop-team1_players" onclick="setPopup('team1_players')" class="green">Team 1 Players</button>
-            <button id="pop-team2_players" onclick="setPopup('team2_players')" class="purple">Team 2 Players</button>
+            <button id="pop-team1_players" onclick="setPopup('team1_players')" class="green">Team 1 Playing XI</button>
+            <button id="pop-team2_players" onclick="setPopup('team2_players')" class="purple">Team 2 Playing XI</button>
+            <button id="pop-match_info" onclick="setPopup('match_info')" class="blue">ℹ️ Match Info &amp; Pitch</button>
+            <button id="pop-player_history" onclick="setPopup('player_history')" class="purple">📜 Player History UI</button>
           </div>
-          <div style="margin-top:12px; display:flex; gap:10px;">
-            <input id="pred-input" style="margin:0;" placeholder="Live Prediction Text (e.g. IND projected 190+! Who wins?)" />
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+            <input id="pred-input" style="margin:0; flex:1; min-width:200px;" placeholder="Live Prediction Text (e.g. IND projected 190+! Who wins?)" />
             <button id="pop-prediction" onclick="pushPrediction()" class="green" style="white-space:nowrap;">Show Prediction</button>
           </div>
         </div>
 
-        <!-- CLICKABLE PLAYERS -->
+        <!-- 2. CLICKABLE PLAYERS (BOTH TEAMS 11 + 11 WITH HISTORY BUTTON) -->
         <div class="card">
-          <h2>2. Click Player → Show Career / Match Spotlight On OBS</h2>
-          <div id="clickable-players" class="btn-row">
-            <span style="color:#94a3b8; font-size:14px;">Players will appear here automatically once CREX syncs...</span>
+          <h2>
+            <span>2. Both Teams Playing XI (Name = Quick Card | 📜 = Full History)</span>
+          </h2>
+          <div id="clickable-players" style="display:flex; flex-direction:column; gap:10px;">
+            <span style="color:#94a3b8; font-size:14px;">Open CREX Live &amp; Match Info tabs to load both teams' 11 players...</span>
           </div>
         </div>
 
-        <!-- GSAP STINGERS -->
+        <!-- 3. GSAP STINGERS -->
         <div class="card">
           <h2>3. GSAP Broadcast Stingers (Also Triggers Stadium Action)</h2>
           <div class="btn-row">
@@ -118,9 +143,36 @@
           </div>
         </div>
 
-        <!-- STANDARD OVERLAY THEMES (/overlay) -->
+        <!-- 4. BACKGROUND GRADIENT & AUTO PLAYER INTRO -->
         <div class="card">
-          <h2>4. Standard Overlay Themes (For /overlay URL)</h2>
+          <h2>4. Background Gradient &amp; Auto Player Intro</h2>
+          <div class="grid-half" style="margin-bottom:10px;">
+            <div>
+              <div style="font-size:12px; color:#94a3b8; margin-bottom:6px; font-weight:700;">GRADIENT COLOR 1 (TOP)</div>
+              <input type="color" id="grad-c1" value="#1d4ed8" oninput="applyManualGradient(true)" style="height:42px; padding:4px; cursor:pointer; margin-bottom:0;" />
+            </div>
+            <div>
+              <div style="font-size:12px; color:#94a3b8; margin-bottom:6px; font-weight:700;">GRADIENT COLOR 2 (BOTTOM)</div>
+              <input type="color" id="grad-c2" value="#0f172a" oninput="applyManualGradient(true)" style="height:42px; padding:4px; cursor:pointer; margin-bottom:0;" />
+            </div>
+          </div>
+          <div class="btn-row" style="margin-bottom:12px;">
+            <button id="btn-grad-manual" onclick="applyManualGradient(true)" class="blue">Apply Manual Gradient</button>
+            <button id="btn-grad-auto" onclick="applyManualGradient(false)" class="green">Auto Team Color</button>
+            <button onclick="setGradPreset('#1d4ed8','#0f172a')" style="background:#1d4ed8; font-size:12px; padding:8px 10px;">IND Blue</button>
+            <button onclick="setGradPreset('#15803d','#052e16')" style="background:#15803d; font-size:12px; padding:8px 10px;">PAK Green</button>
+            <button onclick="setGradPreset('#ca8a04','#713f12')" style="background:#ca8a04; color:#000; font-size:12px; padding:8px 10px;">AUS Gold</button>
+            <button onclick="setGradPreset('#dc2626','#7f1d1d')" style="background:#dc2626; font-size:12px; padding:8px 10px;">ENG Red</button>
+          </div>
+          <label class="toggle-row">
+            <input type="checkbox" id="auto-popup-toggle" checked onchange="socket.emit('set_auto_popup', this.checked)" />
+            <span>Auto-Show New Batsman / New Bowler Photo Card (7.5 sec)</span>
+          </label>
+        </div>
+
+        <!-- 5. STANDARD OVERLAY THEMES (/overlay) -->
+        <div class="card">
+          <h2>5. Standard Overlay Themes (For /overlay URL)</h2>
           <div class="btn-row">
             <button id="btn-lower-third" onclick="setTheme('lower-third')">1. Lower-Third</button>
             <button id="btn-fullscreen" onclick="setTheme('fullscreen')">2. Live Match Center</button>
@@ -132,11 +184,11 @@
         </div>
       </div>
 
-      <!-- RIGHT COLUMN: WAGON WHEEL, OPPONENT, BRANDING, OVERRIDE -->
+      <!-- RIGHT COLUMN -->
       <div class="col">
-        <!-- WAGON WHEEL -->
+        <!-- 6. WAGON WHEEL -->
         <div class="card">
-          <h2>5. Wagon Wheel Controls</h2>
+          <h2>6. Wagon Wheel Controls</h2>
           <div class="btn-row">
             <button id="btn-ww-show" onclick="setWagonWheel(true)" class="green">Show Wheel</button>
             <button id="btn-ww-hide" onclick="setWagonWheel(false)">Hide Wheel</button>
@@ -146,9 +198,9 @@
           </div>
         </div>
 
-        <!-- OPPONENT / 1ST INNINGS SCORE -->
+        <!-- 7. OPPONENT -->
         <div class="card">
-          <h2>6. Opponent Team & Previous Innings (Header Right)</h2>
+          <h2>7. Opponent Team &amp; Previous Innings (Header Right)</h2>
           <div class="grid-3">
             <input id="opp-name" placeholder="Code (e.g. NZ)" />
             <input id="opp-score" placeholder="Score (e.g. 356/10)" />
@@ -157,13 +209,13 @@
           <button onclick="saveOpponent()" class="blue">Update Opponent Header</button>
         </div>
 
-        <!-- MANUAL TEAM FLAGS -->
+        <!-- 8. MANUAL TEAM FLAGS -->
         <div class="card">
-          <h2>Team Flags (Manual Override)</h2>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <h2>8. Team Flags (Manual Override)</h2>
+          <div class="grid-half">
             <div>
               <div style="font-size:12px; color:#94a3b8; margin-bottom:6px; font-weight:700;">TEAM 1 (LEFT / BATTING)</div>
-              <select id="flag-t1-select" onchange="applyFlagDropdown('team1', this.value)" style="width:100%; padding:10px; border-radius:9px; background:#090d16; color:#fff; border:1px solid #334155; margin-bottom:8px;">
+              <select id="flag-t1-select" onchange="applyFlagDropdown('team1', this.value)">
                 <option value="">Auto (From CREX)</option>
                 <option value="https://flagcdn.com/w160/in.png">India (IND)</option>
                 <option value="https://flagcdn.com/w160/au.png">Australia (AUS)</option>
@@ -177,13 +229,14 @@
                 <option value="https://flagcdn.com/w160/jm.png">West Indies (WI)</option>
                 <option value="https://flagcdn.com/w160/ie.png">Ireland (IRE)</option>
                 <option value="https://flagcdn.com/w160/zw.png">Zimbabwe (ZIM)</option>
+                <option value="https://flagcdn.com/w160/np.png">Nepal (NEP)</option>
               </select>
               <input type="file" accept="image/*" onchange="uploadCustomFlag('team1', this)" style="padding:6px; font-size:12px;" />
             </div>
 
             <div>
               <div style="font-size:12px; color:#94a3b8; margin-bottom:6px; font-weight:700;">TEAM 2 (RIGHT / OPPONENT)</div>
-              <select id="flag-t2-select" onchange="applyFlagDropdown('team2', this.value)" style="width:100%; padding:10px; border-radius:9px; background:#090d16; color:#fff; border:1px solid #334155; margin-bottom:8px;">
+              <select id="flag-t2-select" onchange="applyFlagDropdown('team2', this.value)">
                 <option value="">Auto (From CREX)</option>
                 <option value="https://flagcdn.com/w160/in.png">India (IND)</option>
                 <option value="https://flagcdn.com/w160/au.png">Australia (AUS)</option>
@@ -197,17 +250,18 @@
                 <option value="https://flagcdn.com/w160/jm.png">West Indies (WI)</option>
                 <option value="https://flagcdn.com/w160/ie.png">Ireland (IRE)</option>
                 <option value="https://flagcdn.com/w160/zw.png">Zimbabwe (ZIM)</option>
+                <option value="https://flagcdn.com/w160/np.png">Nepal (NEP)</option>
               </select>
               <input type="file" accept="image/*" onchange="uploadCustomFlag('team2', this)" style="padding:6px; font-size:12px;" />
             </div>
           </div>
-          <button onclick="resetFlags()" class="red" style="margin-top:6px;">Reset Both Flags to Auto</button>
+          <button onclick="resetFlags()" class="red" style="margin-top:4px;">Reset Both Flags to Auto</button>
         </div>
 
-        <!-- MANUAL TEAM JERSEY COLORS -->
+        <!-- 9. MANUAL TEAM JERSEY COLORS -->
         <div class="card">
-          <h2>Team Dress / Jersey Colors (Stadium)</h2>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:10px;">
+          <h2>9. Team Dress / Jersey Colors (Stadium)</h2>
+          <div class="grid-half" style="margin-bottom:10px;">
             <div>
               <div style="font-size:12px; color:#94a3b8; margin-bottom:6px; font-weight:700;">BATTING TEAM DRESS</div>
               <input id="color-bat" type="color" value="#0284c7" onchange="setJerseyColor('bat', this.value)" style="height:42px; padding:4px; cursor:pointer;" />
@@ -233,17 +287,17 @@
           <button onclick="resetJerseyColors()" class="red">Reset Dress Colors to Auto</button>
         </div>
 
-        <!-- BRANDING -->
+        <!-- 10. BRANDING -->
         <div class="card">
-          <h2>7. Channel Branding & Ticker</h2>
+          <h2>10. Channel Branding &amp; Ticker</h2>
           <input id="channelName" placeholder="Channel Name (e.g. CRICKET LIVE)" />
           <input id="ticker" placeholder="Custom Ticker Message" />
           <button onclick="saveBranding()" class="blue">Update Branding</button>
         </div>
 
-        <!-- EMERGENCY MANUAL OVERRIDE -->
+        <!-- 11. EMERGENCY MANUAL OVERRIDE -->
         <div class="card">
-          <h2>8. Emergency Manual Score Override</h2>
+          <h2>11. Emergency Manual Score Override</h2>
           <div class="grid-3">
             <input id="m-team" placeholder="Team (IND)" />
             <input id="m-runs" type="number" placeholder="Runs" />
@@ -270,42 +324,88 @@
       document.getElementById('live-preview').textContent =
         `${m.battingTeam} ${m.runs}/${m.wickets} (${m.overs}) — ${m.status}`;
 
-      // Auto-Director button state
       autoDirEnabled = Boolean(state.autoDirector);
       const adBtn = document.getElementById('btn-auto-dir');
       adBtn.textContent = autoDirEnabled ? 'Auto-Director: ON' : 'Auto-Director: OFF';
       adBtn.className = autoDirEnabled ? 'green' : '';
 
-      // Highlight active Master Board popup slide
-      ['none', 'partnership', 'full_scorecard', 'innings_summary', 'prediction', 'batting_team', 'bowling_team', 'team1_players', 'team2_players'].forEach((p) => {
+      const autoPopEl = document.getElementById('auto-popup-toggle');
+      if (autoPopEl) autoPopEl.checked = Boolean(state.autoPlayerPopup);
+
+      // Sync color pickers ONLY when user is not actively picking a color
+      const g = state.customGradient || {};
+      const c1El = document.getElementById('grad-c1');
+      const c2El = document.getElementById('grad-c2');
+      if (g.c1 && document.activeElement !== c1El) c1El.value = g.c1;
+      if (g.c2 && document.activeElement !== c2El) c2El.value = g.c2;
+      document.getElementById('btn-grad-manual')?.classList.toggle('active', Boolean(g.enabled));
+      document.getElementById('btn-grad-auto')?.classList.toggle('active', !g.enabled);
+
+      [
+        'none', 'cric_live', 'partnership', 'full_scorecard', 'innings_summary', 'prediction',
+        'batting_team', 'bowling_team', 'team1_players', 'team2_players', 'match_info', 'player_history'
+      ].forEach((p) => {
         document.getElementById(`pop-${p}`)?.classList.toggle('active', state.activePopup === p);
       });
 
-      // Highlight active /overlay theme
       ['lower-third', 'fullscreen', 'scorecard', 'watch-along', 'minimal-top', 'live-stadium'].forEach((t) => {
         document.getElementById(`btn-${t}`)?.classList.toggle('active', state.theme === t);
       });
 
-      // Wagon wheel buttons
       const isWW = Boolean(state.showWagonWheel);
       document.getElementById('btn-ww-show')?.classList.toggle('active', isWW);
       document.getElementById('btn-ww-hide')?.classList.toggle('active', !isWW);
 
-      // Clickable Player Cards (safe index lookup — no inline JSON escaping issues)
-      cachedPlayers = [
-        ...(m.batsmen || []).map((b) => ({ ...b, role: 'BATTER', isBowler: false })),
-        ...(m.bowler?.name ? [{ ...m.bowler, role: 'CURRENT BOWLER', isBowler: true }] : []),
-        ...(m.yetToBat || []).map((p) => ({ ...p, role: 'YET TO BAT', isBowler: false }))
-      ];
+      // Build 2 separate Playing XI lists (Team 1: 11 Players | Team 2: 11 Players) + History Button
+      const xiEntries = Object.entries(state.matchInfo?.playingXI || {});
+      cachedPlayers = [];
 
-      if (cachedPlayers.length) {
-        document.getElementById('clickable-players').innerHTML = cachedPlayers.map((p, idx) => `
-          <button class="player-chip" onclick="showPlayerByIndex(${idx})">
-            ${p.photo ? `<img src="${p.photo}" referrerpolicy="no-referrer" />` : ''}
-            <span>${String(p.fullName || p.name).replace('*', '')}</span>
-          </button>
-        `).join('');
+      const renderTeamGroup = (label, list, color) => {
+        if (!list.length) return '';
+        const chips = list.map((p) => {
+          const idx = cachedPlayers.length;
+          cachedPlayers.push(p);
+          return `
+            <div style="display:inline-flex; align-items:stretch; border-radius:10px; overflow:hidden; border:1.5px solid ${color}; background:#0f172a;">
+              <button class="player-chip" style="border:none; border-radius:0;" onclick="showPlayerByIndex(${idx})">
+                ${p.photo ? `<img src="${p.photo}" referrerpolicy="no-referrer" />` : ''}
+                <span>${String(p.fullName || p.name).replace('*', '')}</span>
+              </button>
+              <button title="Full Career & Recent Matches" onclick="showPlayerHistoryByIndex(${idx})" style="border:none; border-left:1px solid rgba(255,255,255,0.18); border-radius:0; background:#1e293b; padding:0 10px; font-size:14px;">📜</button>
+            </div>
+          `;
+        }).join('');
+        return `
+          <div style="width:100%;">
+            <div style="font-size:12px; font-weight:800; color:${color}; margin-bottom:6px; letter-spacing:1px;">
+              ${label} (${list.length} PLAYERS)
+            </div>
+            <div class="btn-row">${chips}</div>
+          </div>
+        `;
+      };
+
+      let playersHtml = '';
+      if (xiEntries.length) {
+        xiEntries.forEach(([teamCode, list], i) => {
+          const enriched = list.map((p) => ({
+            ...p,
+            role: p.role || `${teamCode} XI`,
+            isBowler: /bowl/i.test(p.role || '')
+          }));
+          playersHtml += renderTeamGroup(`${teamCode} PLAYING XI`, enriched, i === 0 ? '#38bdf8' : '#f97316');
+        });
+      } else {
+        const fallback = [
+          ...(m.batsmen || []).map((b) => ({ ...b, role: 'BATTER', isBowler: false })),
+          ...(m.bowler?.name && m.bowler.name !== 'Bowler' ? [{ ...m.bowler, role: 'BOWLER', isBowler: true }] : []),
+          ...(m.yetToBat || []).map((p) => ({ ...p, role: 'YET TO BAT', isBowler: false }))
+        ];
+        playersHtml = renderTeamGroup('ACTIVE & YET TO BAT (Open CREX Match Info tab for 11+11 XI)', fallback, '#38bdf8');
       }
+
+      document.getElementById('clickable-players').innerHTML = playersHtml ||
+        `<span style="color:#94a3b8; font-size:14px;">Open CREX Live &amp; Match Info tabs to load both teams' 11 players...</span>`;
 
       if (state.lastUpdated) {
         const pill = document.getElementById('sync-status');
@@ -327,9 +427,28 @@
       if (p) socket.emit('show_player_spotlight', p);
     }
 
+    function showPlayerHistoryByIndex(idx) {
+      const p = cachedPlayers[idx];
+      if (p) socket.emit('show_player_history', p);
+    }
+
     function pushPrediction() {
       const text = document.getElementById('pred-input').value.trim() || 'Who will win today? Comment in Live Chat!';
       socket.emit('update_prediction', { title: 'LIVE MATCH PREDICTION', text });
+    }
+
+    function applyManualGradient(enabled) {
+      socket.emit('set_gradient', {
+        enabled,
+        c1: document.getElementById('grad-c1').value,
+        c2: document.getElementById('grad-c2').value
+      });
+    }
+
+    function setGradPreset(c1, c2) {
+      document.getElementById('grad-c1').value = c1;
+      document.getElementById('grad-c2').value = c2;
+      socket.emit('set_gradient', { enabled: true, c1, c2 });
     }
 
     function setTheme(theme) {
@@ -391,6 +510,7 @@
       document.getElementById(team === 'bat' ? 'color-bat' : 'color-bowl').value = hex;
       socket.emit('update_colors', { [team]: hex });
     }
+
     function resetJerseyColors() {
       socket.emit('update_colors', { bat: '', bowl: '' });
     }
@@ -406,9 +526,8 @@
       });
     }
 
-    // Keyboard Hotkeys (disabled while typing inside input boxes)
     document.addEventListener('keydown', (e) => {
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
       if (e.key === 'Escape') setPopup('none');
       if (e.key === '4') triggerEvent('FOUR', 'CRACKING FOUR!', 'BOUNDARY');
       if (e.key === '6') triggerEvent('SIX', 'MAXIMUM SIX!', 'HUGE HIT');
