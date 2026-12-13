@@ -775,20 +775,22 @@ app.post("/api/score", (req, res) => {
           isAutoPopup = true;
           state.activePopup = "partnership";
 
+          // Partnership slide: 10 seconds (0s -> 10s)
           const t1 = setTimeout(() => {
             if (isAutoPopup && state.activePopup === "partnership") {
               state.activePopup = "innings_summary";
               io.emit("state_update", state);
             }
-          }, 6000);
+          }, 10000);
 
+          // Innings Summary slide: 12 seconds (10s -> 22s), then back to CricTalks/Main board
           const t2 = setTimeout(() => {
             if (isAutoPopup && state.activePopup === "innings_summary") {
               state.activePopup = baseBoard;
               isAutoPopup = false;
               io.emit("state_update", state);
             }
-          }, 13000);
+          }, 22000);
 
           autoPopupTimers.push(t1, t2);
         } else if (
@@ -833,7 +835,7 @@ app.post("/api/score", (req, res) => {
       (state.match.batsmen || []).forEach(cachePlayerPhoto);
       if (state.match.bowler) cachePlayerPhoto(state.match.bowler);
       state.lastUpdated = Date.now();
-      openSpotlight(newArrival, 7500, "player");
+      openSpotlight(newArrival, 10000, "player");
       if (ballAction) io.emit("ball_update", ballAction);
       if (eventPayload) io.emit("trigger_event", eventPayload);
       return res.json({

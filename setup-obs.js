@@ -7,7 +7,7 @@ const audioTargetDir = path.join(projectDir, 'server', 'public', 'audio');
 
 // Auto-create server/public/audio and copy crowd*.mp3 if placed in root folder
 fs.mkdirSync(audioTargetDir, { recursive: true });
-const requiredTracks = ['crowd.mp3', 'crowd1.mp3', 'crowd2.mp3'];
+const requiredTracks = ['crowd.mp3', 'crowd1.mp3', 'crowd2.mp3', 'crowd4.mp3'];
 requiredTracks.forEach((file) => {
   const dest = path.join(audioTargetDir, file);
   const rootSrc = path.join(projectDir, file);
@@ -119,7 +119,7 @@ const sceneCollection = {
       name: 'CrowdAudio',
       id: 'browser_source',
       versioned_id: 'browser_source',
-      volume: 0.35, // ~ -9 dB base level
+      volume: 0.45, // Base crowd bed level (~ -7 dB)
       muted: false,
       monitoring_type: 2, // 2 = Monitor and Output (speakers + stream dono me sunai dega)
       settings: {
@@ -137,10 +137,10 @@ const sceneCollection = {
           versioned_id: 'compressor_filter',
           enabled: true,
           settings: {
-            ratio: 16.0,         // Strong drop jab mic me bolo
-            threshold: -38.0,    // Normal voice par turant trigger
-            attack_time: 5,      // 5ms me turant slow
-            release_time: 650,   // Chup hone ke 0.65 sec baad smooth wapas
+            ratio: 2.3,          // ~60% down (-8 dB cut) -> 40% crowd sound bachega
+            threshold: -28.0,    // Normal speaking voice par trigger hoga
+            attack_time: 25,     // 25ms smooth dip (bina harsh cut ke)
+            release_time: 850,   // Chup hone ke 0.85 sec baad smooth wapas tej
             output_gain: 0.0,
             sidechain_source: 'Mic/Aux'
           }
@@ -156,7 +156,7 @@ fs.writeFileSync(localBackup, JSON.stringify(sceneCollection, null, 2));
 if (fs.existsSync(obsScenesDir)) {
   const targetFile = path.join(obsScenesDir, 'Cricket_Broadcast_Studio.json');
   fs.writeFileSync(targetFile, JSON.stringify(sceneCollection, null, 2));
-  console.log('[OK] OBS Scene Collection updated (Strong Mic Ducking + Monitor & Output + 3-Track CrowdAudio)!');
+  console.log('[OK] OBS Scene Collection updated (60% Mic Ducking / 40% Crowd Remaining)!');
 } else {
   console.log('[INFO] OBS folder not found. Backup saved as Cricket_Broadcast_Studio.json');
 }
