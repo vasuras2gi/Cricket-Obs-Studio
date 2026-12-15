@@ -1,11 +1,16 @@
 {
   "manifest_version": 3,
   "name": "CREX to OBS Live Bridge",
-  "version": "1.0",
-  "description": "Reads live cricket score from CREX and sends it to local OBS server.",
+  "version": "1.2",
+  "description": "Reads live cricket score, match info, scorecard & points table from CREX and sends it to local OBS server.",
   "permissions": [],
   "host_permissions": [
-    "http://localhost:5000/*"
+    "http://localhost:5000/*",
+    "http://127.0.0.1:5000/*",
+    "https://crex.com/*",
+    "https://*.crex.com/*",
+    "https://crex.live/*",
+    "https://*.crex.live/*"
   ],
   "background": {
     "service_worker": "background.js"

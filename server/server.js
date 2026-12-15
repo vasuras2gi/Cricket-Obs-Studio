@@ -54,6 +54,21 @@ function getLocalIp() {
   return "localhost";
 }
 
+function cleanDisplayName(raw = "") {
+  return String(raw || "")
+    .replace(/\|?\s*\b(IMPACT|SUB|BATTING)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizePlayerKey(raw = "") {
+  return cleanDisplayName(raw)
+    .replace(/\*|\(c\)|\(wk\)/gi, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
 function detectWicketAction(text = "") {
   const s = String(text).toLowerCase();
   if (/hit\s*wicket|hit\s*wkt/.test(s))
@@ -67,6 +82,20 @@ function detectWicketAction(text = "") {
   return { action: "BOWLED", label: "WICKET!" };
 }
 
+function parseOversToBalls(oversStr = "0.0") {
+  const clean = String(oversStr || "0.0").replace(/[()]/g, "").trim();
+  const [ov, b] = clean.split(".").map((n) => Number(n) || 0);
+  return ov * 6 + b;
+}
+
+function extractMatchKey(incoming = {}) {
+  if (incoming.matchKey) return String(incoming.matchKey).trim().toLowerCase();
+  const title = String(incoming.title || "");
+  const m = title.match(/\b([A-Z0-9-]{2,8})\s+vs\.?\s+([A-Z0-9-]{2,8})\b/i);
+  if (m) return [m[1].toUpperCase(), m[2].toUpperCase()].sort().join("_VS_");
+  return "";
+}
+
 function computeProjectedScore(
   runs,
   oversStr,
@@ -74,7 +103,8 @@ function computeProjectedScore(
   title = "",
   status = "",
 ) {
-  const [ovPart, ballPart] = String(oversStr || "0.0").split(".");
+  const cleanOv = String(oversStr || "0.0").replace(/[()]/g, "");
+  const [ovPart, ballPart] = cleanOv.split(".");
   const bowledOvers = (Number(ovPart) || 0) + (Number(ballPart) || 0) / 6;
   const curRuns = Number(runs) || 0;
   const crr = Number(crrStr) || (bowledOvers > 0 ? curRuns / bowledOvers : 0);
@@ -115,7 +145,7 @@ function upsertLiveBowler(bowlingCard, liveBowler) {
   if (!m) return bowlingCard;
 
   const entry = {
-    name: liveBowler.fullName || liveBowler.name,
+    name: cleanDisplayName(liveBowler.fullName || liveBowler.name),
     wickets: m[1],
     runs: m[2],
     overs: m[3],
@@ -126,11 +156,8 @@ function upsertLiveBowler(bowlingCard, liveBowler) {
   };
 
   const list = [...(bowlingCard || [])];
-  const idx = list.findIndex((b) =>
-    b.name
-      .toLowerCase()
-      .includes(liveBowler.name.toLowerCase().split(" ").pop()),
-  );
+  const lastWord = entry.name.toLowerCase().split(" ").pop();
+  const idx = list.findIndex((b) => b.name.toLowerCase().includes(lastWord));
   if (idx >= 0) {
     list[idx] = {
       ...list[idx],
@@ -142,18 +169,28 @@ function upsertLiveBowler(bowlingCard, liveBowler) {
   } else {
     list.unshift(entry);
   }
-  return list.slice(0, 8);
+  return list.slice(0, 11);
 }
 
 let autoPopupTimers = [];
 let isAutoPopup = false;
-let baseBoard = "none"; // Remembers whether you are on "none" (Main Board) or "cric_live"
+let baseBoard = "none";
 let lastOverAutoTriggered = "";
+let activeMatchKey = "";
+let lastEmittedHash = "";
 
 function clearAutoTimers() {
   autoPopupTimers.forEach((t) => clearTimeout(t));
   autoPopupTimers = [];
   isAutoPopup = false;
+}
+
+function emitState(force = false) {
+  const { lastUpdated, liveSyncedAt, scorecardSyncedAt, ...stableState } = state;
+  const hash = JSON.stringify(stableState);
+  if (!force && hash === lastEmittedHash) return;
+  lastEmittedHash = hash;
+  io.emit("state_update", state);
 }
 
 const playerProfileCache = new Map();
@@ -298,7 +335,6 @@ async function fetchCrexCareer(profileUrl) {
 let state = {
   customFlags: { team1: "", team2: "" },
   customColors: { bat: "", bowl: "" },
-  // crowdSoundEnabled: true,
   customGradient: { enabled: false, c1: "#1d4ed8", c2: "#0f172a" },
   playerPhotos: {},
   theme: "fullscreen",
@@ -318,6 +354,7 @@ let state = {
   liveSyncedAt: null,
   scorecardSyncedAt: null,
   matchInfo: {
+    allowedTeams: [],
     venue: "",
     toss: "",
     weather: "",
@@ -328,9 +365,16 @@ let state = {
     teamForm: [],
     playingXI: {},
   },
+  pointsTable: {
+    seriesTitle: "",
+    headers: ["TEAM", "P", "W", "L", "NR", "NRR", "PTS"],
+    rows: [],
+    keyStats: [],
+    updatedAt: "",
+  },
   match: {
     title: "LIVE CRICKET MATCH",
-    battingTeam: "IND",
+    battingTeam: "LIVE",
     teamLogo: "",
     isPowerplay: false,
     runs: 0,
@@ -345,22 +389,8 @@ let state = {
     winProb: null,
     commentary: "",
     batsmen: [
-      {
-        name: "Batsman 1*",
-        runs: "0",
-        balls: "0",
-        fours: "0",
-        sixes: "0",
-        sr: "0.00",
-      },
-      {
-        name: "Batsman 2",
-        runs: "0",
-        balls: "0",
-        fours: "0",
-        sixes: "0",
-        sr: "0.00",
-      },
+      { name: "Batsman 1*", runs: "0", balls: "0", fours: "0", sixes: "0", sr: "0.00" },
+      { name: "Batsman 2", runs: "0", balls: "0", fours: "0", sixes: "0", sr: "0.00" },
     ],
     bowler: { name: "Bowler", figures: "0-0 (0.0)", econ: "" },
     recentBalls: [],
@@ -381,43 +411,154 @@ function cachePlayerPhoto(p) {
   if (!p || !p.photo) return;
   const keys = [p.fullName, p.name]
     .filter(Boolean)
-    .map((n) =>
-      String(n)
-        .replace(/\*|\(c\)|\(wk\)/gi, "")
-        .trim()
-        .toLowerCase(),
-    );
+    .map((n) => normalizePlayerKey(n));
   keys.forEach((k) => {
     if (k) state.playerPhotos[k] = { photo: p.photo, jersey: p.jersey || "" };
   });
 }
 
+function syncAllowedTeams(incoming = {}) {
+  const detected = new Set(state.matchInfo.allowedTeams || []);
+
+  if (Array.isArray(incoming.matchTeams)) {
+    incoming.matchTeams.forEach((t) => {
+      const code = String(t || "").trim().toUpperCase();
+      if (code && /^[A-Z0-9-]{2,8}$/.test(code) && code !== "OPP" && code !== "LIVE") {
+        detected.add(code);
+      }
+    });
+  }
+
+  const slugSrc = `${incoming.matchKey || ""} ${incoming.title || ""}`;
+  const vsMatch = slugSrc.match(/\b([A-Z0-9]{2,8})[\s-]+vs\.?[\s-]+([A-Z0-9]{2,8})\b/i);
+  if (vsMatch) {
+    detected.add(vsMatch[1].toUpperCase());
+    detected.add(vsMatch[2].toUpperCase());
+  }
+
+  if (detected.size >= 2) {
+    const finalTeams = Array.from(detected).slice(0, 2);
+    state.matchInfo.allowedTeams = finalTeams;
+
+    // Immediately prune stale/placeholder keys like "IND" or "TEAM1"
+    Object.keys(state.matchInfo.playingXI).forEach((k) => {
+      if (!finalTeams.includes(k)) {
+        delete state.matchInfo.playingXI[k];
+      }
+    });
+  }
+}
+
+// Safely merge Playing XI: cleans names, deduplicates, locks to active 2 teams, never downgrades 11 -> 3
+function mergePlayingXIForTeam(teamKeyRaw, incomingList) {
+  if (!Array.isArray(incomingList) || !incomingList.length) return;
+  const key = String(teamKeyRaw || "").trim().toUpperCase();
+  if (!key || key === "OPP" || key === "LIVE" || key === "TEAM1") return;
+
+  const allowed = state.matchInfo.allowedTeams || [];
+  if (allowed.length >= 2 && !allowed.includes(key)) return;
+
+  const uniqueIncoming = [];
+  const seen = new Set();
+
+  for (const p of incomingList) {
+    const cleanName = cleanDisplayName(p?.name || "").replace(/\*/g, "").trim();
+    const norm = normalizePlayerKey(cleanName);
+    if (!cleanName || !norm || seen.has(norm)) continue;
+    seen.add(norm);
+    uniqueIncoming.push({
+      ...p,
+      name: cleanName,
+      role: p?.role || "",
+      photo: p?.photo || "",
+      jersey: p?.jersey || "",
+      profileUrl: p?.profileUrl || "",
+    });
+  }
+
+  if (!uniqueIncoming.length) return;
+
+  const existing = state.matchInfo.playingXI[key] || [];
+  if (uniqueIncoming.length >= existing.length || existing.length < 11) {
+    const merged = uniqueIncoming.slice(0, 11).map((p) => {
+      const pNorm = normalizePlayerKey(p.name);
+      const old = existing.find((e) => {
+        const eNorm = normalizePlayerKey(e.name);
+        if (eNorm === pNorm) return true;
+        const ep = eNorm.split(" ");
+        const pp = pNorm.split(" ");
+        return (
+          ep[ep.length - 1] === pp[pp.length - 1] &&
+          ep[ep.length - 1].length >= 3 &&
+          ep[0]?.[0] === pp[0]?.[0]
+        );
+      });
+      return {
+        ...old,
+        ...p,
+        photo: p.photo || old?.photo || "",
+        jersey: p.jersey || old?.jersey || "",
+        profileUrl: p.profileUrl || old?.profileUrl || "",
+      };
+    });
+    state.matchInfo.playingXI[key] = merged;
+  }
+
+  uniqueIncoming.forEach(cachePlayerPhoto);
+}
+
+function resetMatchDataForNewMatch(nextKey) {
+  console.log(`[MATCH SWITCH] ${activeMatchKey || "NONE"} -> ${nextKey}`);
+  activeMatchKey = nextKey;
+  lastOverAutoTriggered = "";
+  state.match.inningsSummary = [];
+  state.match.battingCard = [];
+  state.match.bowlingCard = [];
+  state.match.fow = [];
+  state.match.yetToBat = [];
+  state.match.shots = [];
+  state.match.teamCards = {};
+  state.matchInfo = {
+    allowedTeams: [],
+    venue: "",
+    toss: "",
+    weather: "",
+    pitch: "",
+    headToHead: null,
+    h2hMatches: [],
+    teamComparison: [],
+    teamForm: [],
+    playingXI: {},
+  };
+}
+
 async function openSpotlight(playerObj, autoCloseMs = 0, popupMode = "player") {
   if (!playerObj) return;
-  const cleanName = String(playerObj.fullName || playerObj.name || "")
+  const cleanName = cleanDisplayName(playerObj.fullName || playerObj.name || "")
     .replace("*", "")
     .trim();
-  const cachedPic = state.playerPhotos[cleanName.toLowerCase()] || {};
+  const cachedPic = state.playerPhotos[normalizePlayerKey(cleanName)] || {};
 
   clearAutoTimers();
   isAutoPopup = autoCloseMs > 0;
 
   state.spotlightPlayer = {
     ...playerObj,
+    name: cleanName,
     photo: playerObj.photo || cachedPic.photo || "",
     jersey: playerObj.jersey || cachedPic.jersey || "",
     careerLoading: Boolean(playerObj.profileUrl),
     career: null,
   };
   state.activePopup = popupMode;
-  io.emit("state_update", state);
+  emitState(true);
 
   if (autoCloseMs > 0) {
     const closeTimer = setTimeout(() => {
       if (isAutoPopup && state.activePopup === popupMode) {
         state.activePopup = baseBoard;
         isAutoPopup = false;
-        io.emit("state_update", state);
+        emitState(true);
       }
     }, autoCloseMs);
     autoPopupTimers.push(closeTimer);
@@ -427,7 +568,7 @@ async function openSpotlight(playerObj, autoCloseMs = 0, popupMode = "player") {
     const career = await fetchCrexCareer(playerObj.profileUrl);
     if (
       (state.activePopup === "player" || state.activePopup === "player_history") &&
-      String(
+      cleanDisplayName(
         state.spotlightPlayer?.fullName || state.spotlightPlayer?.name || "",
       )
         .replace("*", "")
@@ -438,7 +579,7 @@ async function openSpotlight(playerObj, autoCloseMs = 0, popupMode = "player") {
         careerLoading: false,
         career,
       };
-      io.emit("state_update", state);
+      emitState(true);
     }
   }
 }
@@ -455,6 +596,33 @@ app.get("/admin", (req, res) =>
 );
 app.get("/api/state", (req, res) => res.json(state));
 
+app.post("/api/points-table", (req, res) => {
+  const incoming = req.body || {};
+  if (
+    (Array.isArray(incoming.rows) && incoming.rows.length) ||
+    (Array.isArray(incoming.keyStats) && incoming.keyStats.length)
+  ) {
+    state.pointsTable = {
+      seriesTitle:
+        incoming.seriesTitle ||
+        state.pointsTable.seriesTitle ||
+        state.match.title ||
+        "POINTS TABLE",
+      headers: incoming.headers?.length
+        ? incoming.headers
+        : state.pointsTable.headers,
+      rows: incoming.rows?.length ? incoming.rows : state.pointsTable.rows,
+      keyStats: incoming.keyStats?.length
+        ? incoming.keyStats
+        : state.pointsTable.keyStats,
+      updatedAt: incoming.updatedAt || new Date().toISOString(),
+    };
+    state.lastUpdated = Date.now();
+    emitState();
+  }
+  res.json({ ok: true });
+});
+
 app.post("/api/score", (req, res) => {
   const incoming = req.body;
   if (!incoming) return res.status(400).json({ error: "No data" });
@@ -462,107 +630,185 @@ app.post("/api/score", (req, res) => {
   let eventPayload = null;
   let ballAction = null;
 
-  // 1. MATCH INFO + PLAYING XI TAB (/match-details)
+  // 0. POINTS TABLE TAB (/stats) — Routed via Extension Background Worker (Zero CORS Block)
+  if (incoming.source === "points_table") {
+    if (
+      (Array.isArray(incoming.rows) && incoming.rows.length) ||
+      (Array.isArray(incoming.keyStats) && incoming.keyStats.length)
+    ) {
+      state.pointsTable = {
+        seriesTitle:
+          incoming.seriesTitle ||
+          state.pointsTable.seriesTitle ||
+          state.match.title ||
+          "POINTS TABLE",
+        headers: incoming.headers?.length
+          ? incoming.headers
+          : state.pointsTable.headers,
+        rows: incoming.rows?.length ? incoming.rows : state.pointsTable.rows,
+        keyStats: incoming.keyStats?.length
+          ? incoming.keyStats
+          : state.pointsTable.keyStats,
+        updatedAt: incoming.updatedAt || new Date().toISOString(),
+      };
+      state.lastUpdated = Date.now();
+      emitState();
+    }
+    return res.json({ ok: true, source: "points_table" });
+  }
+
+  // Only reset when the ACTUAL match URL key changes (never on live score title fluctuations!)
+  const incomingKey = extractMatchKey(incoming);
+  if (incomingKey) {
+    if (!activeMatchKey) {
+      activeMatchKey = incomingKey;
+    } else if (incomingKey !== activeMatchKey && incoming.source === "live") {
+      resetMatchDataForNewMatch(incomingKey);
+    }
+  }
+
+  // Lock active 2 teams from URL slug / title / matchTeams before merging XI
+  syncAllowedTeams(incoming);
+
+  // 1. MATCH INFO + PLAYING XI TAB (/match-details or /info)
   if (incoming.source === "info") {
     if (incoming.venue) state.matchInfo.venue = incoming.venue;
     if (incoming.toss) state.matchInfo.toss = incoming.toss;
     if (incoming.weather) state.matchInfo.weather = incoming.weather;
     if (incoming.pitch) state.matchInfo.pitch = incoming.pitch;
     if (incoming.headToHead) state.matchInfo.headToHead = incoming.headToHead;
-    if (incoming.h2hMatches?.length) state.matchInfo.h2hMatches = incoming.h2hMatches;
-    if (incoming.teamComparison?.length) state.matchInfo.teamComparison = incoming.teamComparison;
+    if (incoming.h2hMatches?.length)
+      state.matchInfo.h2hMatches = incoming.h2hMatches;
+    if (incoming.teamComparison?.length)
+      state.matchInfo.teamComparison = incoming.teamComparison;
     if (incoming.teamForm?.length) state.matchInfo.teamForm = incoming.teamForm;
 
     if (Array.isArray(incoming.playingXI) && incoming.playingXI.length) {
-      const key = String(
-        incoming.squadTeam || state.match.battingTeam || "TEAM1",
-      ).toUpperCase();
-      state.matchInfo.playingXI[key] = incoming.playingXI;
-      incoming.playingXI.forEach(cachePlayerPhoto);
+      const fallbackTeam = state.liveSyncedAt ? state.match.battingTeam : "";
+      const key = String(incoming.squadTeam || fallbackTeam || "").toUpperCase();
+      if (key) mergePlayingXIForTeam(key, incoming.playingXI);
+    } else if (
+      incoming.playingXIs &&
+      typeof incoming.playingXIs === "object"
+    ) {
+      Object.entries(incoming.playingXIs).forEach(([k, list]) =>
+        mergePlayingXIForTeam(k, list),
+      );
     }
+
     state.lastUpdated = Date.now();
-    io.emit("state_update", state);
-    return res.json({ ok: true });
+    emitState();
+    return res.json({ ok: true, source: "info" });
   }
 
   // 2. SCORECARD TAB
   if (incoming.source === "scorecard") {
     if (incoming.inningsSummary?.length)
       state.match.inningsSummary = incoming.inningsSummary;
-    if (incoming.battingCard?.length)
-      state.match.battingCard = incoming.battingCard;
-    if (incoming.bowlingCard?.length)
-      state.match.bowlingCard = incoming.bowlingCard;
+    if (incoming.battingCard?.length) {
+      state.match.battingCard = incoming.battingCard.map((p) => ({
+        ...p,
+        name: cleanDisplayName(p.name),
+      }));
+    }
+    if (incoming.bowlingCard?.length) {
+      state.match.bowlingCard = incoming.bowlingCard.map((p) => ({
+        ...p,
+        name: cleanDisplayName(p.name),
+      }));
+    }
     if (incoming.fow?.length) state.match.fow = incoming.fow;
     if (incoming.extras) state.match.extras = incoming.extras;
-    if (incoming.yetToBat?.length) state.match.yetToBat = incoming.yetToBat;
-
-    const teamKey = String(
-      incoming.scorecardTeam || state.match.battingTeam || "TEAM1",
-    ).toUpperCase();
-    const prevCard = state.match.teamCards[teamKey] || {};
-    state.match.teamCards[teamKey] = {
-      team: teamKey,
-      battingCard: incoming.battingCard?.length
-        ? incoming.battingCard
-        : prevCard.battingCard || [],
-      bowlingCard: incoming.bowlingCard?.length
-        ? incoming.bowlingCard
-        : prevCard.bowlingCard || [],
-      fow: incoming.fow?.length ? incoming.fow : prevCard.fow || [],
-      yetToBat: incoming.yetToBat?.length
-        ? incoming.yetToBat
-        : prevCard.yetToBat || [],
-      extras: incoming.extras || prevCard.extras || "",
-    };
-    state.scorecardSyncedAt = Date.now();
-  } else {
-    // 3. LIVE TAB — Auto-clear stale data when switching to a different match
-    if (
-      incoming.title &&
-      state.match.title &&
-      state.match.title !== "LIVE CRICKET MATCH" &&
-      incoming.title.toLowerCase() !== state.match.title.toLowerCase()
-    ) {
-      state.match.inningsSummary = [];
-      state.match.battingCard = [];
-      state.match.bowlingCard = [];
-      state.match.fow = [];
-      state.match.yetToBat = [];
-      state.match.shots = [];
-      state.match.teamCards = {};
-      state.matchInfo = {
-        venue: "",
-        toss: "",
-        weather: "",
-        pitch: "",
-        headToHead: null,
-        h2hMatches: [],
-        teamComparison: [],
-        teamForm: [],
-        playingXI: {},
-      };
+    if (incoming.yetToBat?.length) {
+      state.match.yetToBat = incoming.yetToBat.map((p) => ({
+        ...p,
+        name: cleanDisplayName(p.name),
+      }));
     }
 
+    const fallbackTeam = state.liveSyncedAt ? state.match.battingTeam : "";
+    const teamKey = String(
+      incoming.scorecardTeam || fallbackTeam || "",
+    ).toUpperCase();
+
+    if (teamKey && teamKey !== "LIVE") {
+      const prevCard = state.match.teamCards[teamKey] || {};
+      state.match.teamCards[teamKey] = {
+        team: teamKey,
+        battingCard: state.match.battingCard.length
+          ? state.match.battingCard
+          : prevCard.battingCard || [],
+        bowlingCard: state.match.bowlingCard.length
+          ? state.match.bowlingCard
+          : prevCard.bowlingCard || [],
+        fow: incoming.fow?.length ? incoming.fow : prevCard.fow || [],
+        yetToBat: state.match.yetToBat.length
+          ? state.match.yetToBat
+          : prevCard.yetToBat || [],
+        extras: incoming.extras || prevCard.extras || "",
+      };
+
+      // Harvest into Playing XI only if we have a valid team key and solid squad list
+      const combinedSquad = [
+        ...(state.match.battingCard || []).map((p) => ({
+          name: p.name,
+          role: p.dismissal || "BATTER",
+          photo: p.photo || "",
+          jersey: p.jersey || "",
+          profileUrl: p.profileUrl || "",
+        })),
+        ...(state.match.yetToBat || []).map((p) => ({
+          name: p.name,
+          role: p.avg || "BATTER",
+          photo: p.photo || "",
+          jersey: p.jersey || "",
+          profileUrl: p.profileUrl || "",
+        })),
+      ];
+      if (combinedSquad.length >= 6) {
+        mergePlayingXIForTeam(teamKey, combinedSquad.slice(0, 11));
+      }
+    }
+
+    state.scorecardSyncedAt = Date.now();
+  } else {
+    // 3. LIVE TAB — Stale Background-Tab Protection
     const prevRuns = Number(state.match.runs) || 0;
     const prevWickets = Number(state.match.wickets) || 0;
+    const prevBalls = parseOversToBalls(state.match.overs);
+    const prevTeam = String(state.match.battingTeam || "").toUpperCase();
+
+    const newRuns = Number(incoming.runs) || 0;
+    const newWickets = Number(incoming.wickets) || 0;
+    const newOvers = String(incoming.overs || "");
+    const newBalls = parseOversToBalls(newOvers);
+    const newTeam = String(incoming.battingTeam || "").toUpperCase();
+
+    if (
+      state.liveSyncedAt &&
+      prevTeam &&
+      newTeam === prevTeam &&
+      prevBalls > 0 &&
+      newBalls < prevBalls &&
+      newRuns <= prevRuns &&
+      newBalls > 0
+    ) {
+      return res.json({ ok: true, ignored: "stale_tab" });
+    }
+
     const prevBatsmen = state.match.batsmen || [];
     const prevBowlerName = String(
       state.match.bowler?.fullName || state.match.bowler?.name || "",
     ).trim();
     const prevOvers = String(state.match.overs || "");
     const prevBallEvent = String(state.match.ballEvent || "");
-
-    const newRuns = Number(incoming.runs) || 0;
-    const newWickets = Number(incoming.wickets) || 0;
-    const newOvers = String(incoming.overs || "");
     const newBallEvent = String(incoming.ballEvent || "").trim();
-    const runDiff = newRuns - prevRuns;
+    const runDiff = newTeam === prevTeam ? newRuns - prevRuns : 0;
     const angle = getShotAngle(incoming.commentary);
 
     let newArrival = null;
 
-    if (state.liveSyncedAt) {
+    if (state.liveSyncedAt && newTeam === prevTeam) {
       if (newWickets > prevWickets) {
         const wkt = detectWicketAction(
           `${newBallEvent} ${incoming.lastWicket || ""} ${incoming.commentary || ""}`,
@@ -663,14 +909,9 @@ app.post("/api/score", (req, res) => {
 
       // 50 / 100 Milestone
       (incoming.batsmen || []).forEach((b) => {
-        const cleanName = String(b.name || "")
-          .replace("*", "")
-          .trim();
+        const cleanName = cleanDisplayName(b.name || "").replace("*", "").trim();
         const oldB = prevBatsmen.find(
-          (p) =>
-            String(p.name || "")
-              .replace("*", "")
-              .trim() === cleanName,
+          (p) => cleanDisplayName(p.name || "").replace("*", "").trim() === cleanName,
         );
         const oldR = Number(oldB?.runs || 0);
         const curR = Number(b.runs || 0);
@@ -699,26 +940,22 @@ app.post("/api/score", (req, res) => {
         if (state.match.shots.length > 60) state.match.shots.shift();
       }
 
-
-
-
-      // Auto New Batsman / New Bowler Intro Card
       const isLiveBoardActive =
         state.activePopup === "none" || state.activePopup === "cric_live";
       const cleanNewOvers = newOvers.replace(/[()]/g, "").trim();
       const cleanPrevOvers = prevOvers.replace(/[()]/g, "").trim();
 
-      // Auto New Batsman / New Bowler Intro Card (works on BOTH Main Board & CricTalks Board)
+      // Auto New Batsman / New Bowler Intro Card
       if (state.autoPlayerPopup && isLiveBoardActive) {
         const oldBatNames = prevBatsmen
-          .map((b) => String(b.fullName || b.name || "").replace("*", "").trim())
+          .map((b) => cleanDisplayName(b.fullName || b.name || "").replace("*", "").trim())
           .filter((n) => n && !/^Batsman \d$/i.test(n));
 
         if (oldBatNames.length && incoming.batsmen?.length) {
           const arrivedBat = incoming.batsmen.find(
             (b) =>
               !oldBatNames.includes(
-                String(b.fullName || b.name || "").replace("*", "").trim(),
+                cleanDisplayName(b.fullName || b.name || "").replace("*", "").trim(),
               ),
           );
           if (arrivedBat) {
@@ -730,9 +967,9 @@ app.post("/api/score", (req, res) => {
           }
         }
 
-        const curBowlerName = String(
+        const curBowlerName = cleanDisplayName(
           incoming.bowler?.fullName || incoming.bowler?.name || "",
-        ).trim();
+        );
         if (
           !newArrival &&
           prevBowlerName &&
@@ -749,7 +986,7 @@ app.post("/api/score", (req, res) => {
         }
       }
 
-      // Auto-Director (Innings End & Over-End Slides — works on BOTH boards & handles "(4.0)")
+      // Auto-Director (Innings End & Over-End Slides)
       if (state.autoDirector && !newArrival) {
         const isInningsEnd =
           (newWickets === 10 && prevWickets < 10) ||
@@ -775,20 +1012,18 @@ app.post("/api/score", (req, res) => {
           isAutoPopup = true;
           state.activePopup = "partnership";
 
-          // Partnership slide: 10 seconds (0s -> 10s)
           const t1 = setTimeout(() => {
             if (isAutoPopup && state.activePopup === "partnership") {
               state.activePopup = "innings_summary";
-              io.emit("state_update", state);
+              emitState(true);
             }
           }, 10000);
 
-          // Innings Summary slide: 12 seconds (10s -> 22s), then back to CricTalks/Main board
           const t2 = setTimeout(() => {
             if (isAutoPopup && state.activePopup === "innings_summary") {
               state.activePopup = baseBoard;
               isAutoPopup = false;
-              io.emit("state_update", state);
+              emitState(true);
             }
           }, 22000);
 
@@ -805,10 +1040,27 @@ app.post("/api/score", (req, res) => {
       }
     }
 
-    const { source, ...liveFields } = incoming;
+    const { source, matchKey, matchTeams, ...liveFields } = incoming;
     Object.keys(liveFields).forEach((k) => {
       if (liveFields[k] === undefined) delete liveFields[k];
     });
+
+    if (Array.isArray(liveFields.batsmen)) {
+      liveFields.batsmen = liveFields.batsmen.map((b) => ({
+        ...b,
+        name: cleanDisplayName(b.name),
+        fullName: cleanDisplayName(b.fullName || b.name),
+      }));
+    }
+    if (liveFields.bowler) {
+      liveFields.bowler = {
+        ...liveFields.bowler,
+        name: cleanDisplayName(liveFields.bowler.name),
+        fullName: cleanDisplayName(
+          liveFields.bowler.fullName || liveFields.bowler.name,
+        ),
+      };
+    }
 
     if (!liveFields.projectedScore) {
       liveFields.projectedScore = computeProjectedScore(
@@ -854,7 +1106,7 @@ app.post("/api/score", (req, res) => {
   (state.match.bowlingCard || []).forEach(cachePlayerPhoto);
 
   state.lastUpdated = Date.now();
-  io.emit("state_update", state);
+  emitState();
   if (ballAction) io.emit("ball_update", ballAction);
   if (eventPayload) io.emit("trigger_event", eventPayload);
 
@@ -870,24 +1122,24 @@ io.on("connection", (socket) => {
 
   socket.on("update_flags", (flags) => {
     state.customFlags = { ...state.customFlags, ...flags };
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("change_theme", (theme) => {
     state.theme = theme;
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("update_branding", ({ channelName, ticker }) => {
     if (channelName !== undefined) state.channelName = channelName;
     if (ticker !== undefined) state.ticker = ticker;
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("manual_update", (partialMatch) => {
     state.match = { ...state.match, ...partialMatch };
     state.lastUpdated = Date.now();
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("manual_event", (payload) => {
@@ -921,12 +1173,12 @@ io.on("connection", (socket) => {
 
   socket.on("toggle_wagon_wheel", (show) => {
     state.showWagonWheel = Boolean(show);
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("clear_wagon_wheel", () => {
     state.match.shots = [];
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("add_manual_shot", ({ runs, angle }) => {
@@ -934,7 +1186,7 @@ io.on("connection", (socket) => {
     const r = Number(runs) || 4;
     state.match.shots.push({ runs: r, angle: a });
     if (state.match.shots.length > 60) state.match.shots.shift();
-    io.emit("state_update", state);
+    emitState(true);
     io.emit("ball_update", {
       action: r >= 6 ? "SIX" : r === 4 ? "FOUR" : `RUN_${r}`,
       runs: r,
@@ -948,9 +1200,8 @@ io.on("connection", (socket) => {
     const next = popupName || "none";
     if (next === "none" || next === "cric_live") baseBoard = next;
     state.activePopup = next;
-    io.emit("state_update", state);
+    emitState(true);
   });
-
 
   socket.on("show_player_spotlight", (playerObj) => {
     openSpotlight(playerObj, 0, "player");
@@ -962,30 +1213,30 @@ io.on("connection", (socket) => {
 
   socket.on("update_opponent", (opp) => {
     state.opponentInfo = { ...state.opponentInfo, ...opp };
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("update_prediction", (pred) => {
     clearAutoTimers();
     state.prediction = { ...state.prediction, ...pred };
     state.activePopup = "prediction";
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("toggle_auto_director", (enabled) => {
     clearAutoTimers();
     state.autoDirector = Boolean(enabled);
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("set_auto_popup", (enabled) => {
     state.autoPlayerPopup = Boolean(enabled);
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("update_colors", (colors) => {
     state.customColors = { ...state.customColors, ...colors };
-    io.emit("state_update", state);
+    emitState(true);
   });
 
   socket.on("set_gradient", ({ enabled, c1, c2 }) => {
@@ -994,7 +1245,7 @@ io.on("connection", (socket) => {
       c1: c1 || "#1d4ed8",
       c2: c2 || "#0f172a",
     };
-    io.emit("state_update", state);
+    emitState(true);
   });
 });
 

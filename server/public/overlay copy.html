@@ -48,14 +48,12 @@
       }
 
       @keyframes bgFloat {
-        0% {
+        0%,
+        100% {
           background-position: 0% 50%;
         }
         50% {
           background-position: 100% 50%;
-        }
-        100% {
-          background-position: 0% 50%;
         }
       }
       @keyframes headingShimmer {
@@ -70,9 +68,7 @@
         0% {
           transform: translateX(-160%) skewX(-22deg);
         }
-        30% {
-          transform: translateX(260%) skewX(-22deg);
-        }
+        30%,
         100% {
           transform: translateX(260%) skewX(-22deg);
         }
@@ -263,7 +259,6 @@
         text-align: right;
         border-right: 14px solid #ffffff;
       }
-
       .flag-circle {
         width: 136px;
         height: 136px;
@@ -280,7 +275,6 @@
         font-weight: 900;
         letter-spacing: 3px;
         color: #fde047;
-        text-transform: uppercase;
         line-height: 0.9;
         text-shadow: 0 3px 12px rgba(0, 0, 0, 0.8);
       }
@@ -311,12 +305,10 @@
         font-weight: 900;
         color: #ffffff;
         margin-top: 4px;
-        text-transform: uppercase;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-
       .event-center {
         background: radial-gradient(circle at 50% 50%, #172554, #020617);
         display: flex;
@@ -333,7 +325,6 @@
         font-size: 124px;
         font-weight: 700;
         color: #ffffff;
-        text-transform: uppercase;
         letter-spacing: 2.5px;
         line-height: 0.84;
         text-align: center;
@@ -376,7 +367,7 @@
         font-size: 90px;
       }
 
-      /* ================= 2. VIVID ORANGE SUB-BAR ================= */
+      /* ================= 2. SUB-BAR & TIMELINE ================= */
       .sub-bar {
         background: linear-gradient(90deg, #c2410c, #f97316 50%, #c2410c);
         display: grid;
@@ -387,7 +378,6 @@
         font-size: 30px;
         font-weight: 900;
         letter-spacing: 1px;
-        text-transform: uppercase;
         border-bottom: 2px solid rgba(255, 255, 255, 0.35);
         text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
         overflow: hidden;
@@ -397,8 +387,6 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-
-      /* ================= 3. OVERS TIMELINE STRIP ================= */
       .timeline-bar {
         background: rgba(6, 10, 20, 0.96);
         display: flex;
@@ -418,7 +406,6 @@
         font-weight: 900;
         letter-spacing: 2px;
         color: #ffffff;
-        text-transform: uppercase;
       }
       .tl-group {
         display: flex;
@@ -430,7 +417,6 @@
         font-size: 24px;
         font-weight: 900;
         color: #ffffff;
-        text-transform: uppercase;
       }
       .ball {
         min-width: 42px;
@@ -473,7 +459,6 @@
         font-weight: 900;
         letter-spacing: 1.5px;
         color: #fde047;
-        text-transform: uppercase;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -481,7 +466,7 @@
         max-width: 650px;
       }
 
-      /* ================= 4. MASTER WORKSPACE (MAIN BOARD) ================= */
+      /* ================= 3. MASTER WORKSPACE ================= */
       .workspace {
         display: grid;
         grid-template-columns: 1fr 425px;
@@ -503,7 +488,6 @@
         gap: 12px;
         min-height: 0;
       }
-
       .batter-card {
         background: linear-gradient(
           135deg,
@@ -524,7 +508,6 @@
         border: 3.5px solid #f97316;
         animation: strikeGlow 2.4s ease-in-out infinite;
       }
-
       .p-photo-box {
         position: relative;
         background: radial-gradient(
@@ -551,7 +534,6 @@
         position: relative;
         z-index: 1;
       }
-
       .batter-info {
         padding: 10px 14px;
         display: flex;
@@ -565,7 +547,6 @@
         font-weight: 900;
         color: #fde047;
         letter-spacing: 2px;
-        text-transform: uppercase;
       }
       .nameplate {
         background: rgba(0, 0, 0, 0.55);
@@ -582,7 +563,6 @@
         font-weight: 900;
         line-height: 1.04;
         color: #ffffff;
-        text-transform: uppercase;
         text-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
         word-break: break-word;
         display: -webkit-box;
@@ -607,10 +587,8 @@
         font-size: 23px;
         font-weight: 900;
         color: #ffffff;
-        text-transform: uppercase;
         white-space: nowrap;
       }
-
       .proj-box {
         background: linear-gradient(180deg, rgba(15, 23, 42, 0.95), #020617);
         border: 3px solid #f97316;
@@ -640,7 +618,6 @@
         padding: 5px 4px;
         border-radius: 10px;
       }
-
       .bot-row {
         display: grid;
         grid-template-columns: 1fr 380px 1fr;
@@ -679,7 +656,6 @@
         color: #cbd5e1;
         font-size: 18px;
         font-weight: 900;
-        text-transform: uppercase;
         border-bottom: 2px solid rgba(255, 255, 255, 0.18);
         text-align: right;
       }
@@ -701,7 +677,6 @@
         background: rgba(249, 115, 22, 0.28);
         color: #fde047;
       }
-
       .bowler-center {
         background: linear-gradient(135deg, var(--t2-c1) 0%, #09090b 100%);
         border: 3px solid #f97316;
@@ -719,8 +694,6 @@
         border-radius: 8px;
         min-width: 0;
       }
-
-      /* ================= RIGHT VISUAL SIDEBAR ================= */
       .visual-sidebar {
         display: grid;
         grid-template-rows: 342px 1fr;
@@ -765,7 +738,6 @@
         font-weight: 900;
         color: #ffffff;
         margin-top: 4px;
-        text-transform: uppercase;
       }
       .ww-dot {
         width: 10px;
@@ -774,8 +746,6 @@
         display: inline-block;
         margin-right: 5px;
       }
-
-      /* ================= 5. BOTTOM TICKER ================= */
       .ticker-wrap {
         background: #09090b;
         border-top: 3px solid #f97316;
@@ -796,7 +766,6 @@
         font-size: 30px;
         font-weight: 900;
         letter-spacing: 2px;
-        text-transform: uppercase;
         z-index: 2;
         flex-shrink: 0;
       }
@@ -806,11 +775,10 @@
         font-size: 30px;
         font-weight: 900;
         color: #fde047;
-        text-transform: uppercase;
         animation: marquee 28s linear infinite;
       }
 
-      /* ================= FULL-SCREEN EDGE-TO-EDGE BROADCAST SLIDES ================= */
+      /* ================= FULL-SCREEN SLIDES ================= */
       .popup-backdrop {
         position: fixed;
         inset: 178px 0 58px 0;
@@ -830,7 +798,6 @@
         min-height: 0;
         will-change: transform, opacity;
       }
-
       .fs-slide {
         width: 100%;
         height: 100%;
@@ -861,7 +828,6 @@
         letter-spacing: 2.5px;
         line-height: 0.84;
         color: #ffffff;
-        text-transform: uppercase;
         text-shadow: 0 3px 12px rgba(0, 0, 0, 0.75);
         white-space: nowrap;
         overflow: hidden;
@@ -873,7 +839,6 @@
         font-weight: 900;
         color: #fde047;
         letter-spacing: 1.5px;
-        text-transform: uppercase;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -909,7 +874,6 @@
         font-size: 44px;
         font-weight: 900;
         color: #ffffff;
-        text-transform: uppercase;
         line-height: 0.94;
         text-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
         white-space: nowrap;
@@ -921,7 +885,6 @@
         font-weight: 900;
         color: #f8fafc;
         margin-top: 2px;
-        text-transform: uppercase;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -945,7 +908,6 @@
         line-height: 0.95;
         white-space: nowrap;
       }
-
       .xi-total-tile {
         display: flex;
         align-items: center;
@@ -966,7 +928,6 @@
         border-radius: 6px;
         flex-shrink: 0;
       }
-
       .fow-bar {
         background: rgba(0, 0, 0, 0.65);
         border-top: 3px solid rgba(255, 255, 255, 0.35);
@@ -979,7 +940,6 @@
         font-family: "Rajdhani", sans-serif;
         font-size: 31px;
         font-weight: 900;
-        text-transform: uppercase;
       }
       .fow-list {
         display: flex;
@@ -1007,7 +967,7 @@
         border-radius: 8px;
       }
 
-      /* ================= CRICTALKS LIVE BOARD (COMPACT STADIUM + ZERO-OVERLAP) ================= */
+      /* ================= CRICTALKS LIVE BOARD (COMPACT STADIUM + 1ST INNINGS TARGET) ================= */
       #popup-cric_live {
         position: fixed;
         inset: 0;
@@ -1080,7 +1040,6 @@
         border-radius: 8px;
         letter-spacing: 2px;
         line-height: 1.05;
-        text-transform: uppercase;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
       }
       .ct-t1-score {
@@ -1154,7 +1113,6 @@
         line-height: 0.82;
         letter-spacing: 2.5px;
         color: #ffffff;
-        text-transform: uppercase;
         text-shadow: 0 6px 26px rgba(0, 0, 0, 0.85);
         display: -webkit-box;
         -webkit-line-clamp: 3;
@@ -1204,17 +1162,46 @@
         position: relative;
         overflow: hidden;
       }
+      .ct-t2-score-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 2px;
+      }
       .ct-t2-stat {
         font-size: 108px;
         font-weight: 700;
         line-height: 0.82;
         color: #ffffff;
         text-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
-        margin-top: 6px;
+        white-space: nowrap;
+      }
+      .ct-t2-ov {
+        display: none;
+        background: rgba(0, 0, 0, 0.5);
+        border: 2px solid #fde047;
+        padding: 2px 10px 0;
+        border-radius: 8px;
+        font-size: 40px;
+        font-weight: 700;
+        line-height: 0.9;
+        color: #fde047;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .ct-t2-target {
+        display: none;
+        margin-top: 3px;
+        font-family: "Rajdhani", sans-serif;
+        font-size: 27px;
+        font-weight: 900;
+        letter-spacing: 1.5px;
+        color: #fde047;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
         white-space: nowrap;
       }
 
-      /* WIDE LEFT STATS (1360px) + COMPACT STADIUM CAM (560px) */
       .ct-body {
         display: grid;
         grid-template-columns: 1fr 560px;
@@ -1320,7 +1307,6 @@
         font-weight: 700;
         letter-spacing: 6px;
         color: #ffffff;
-        text-transform: uppercase;
         text-shadow: 0 6px 24px rgba(0, 0, 0, 0.85);
         border-top: 5px solid rgba(255, 255, 255, 0.85);
         border-bottom: 5px solid rgba(255, 255, 255, 0.85);
@@ -1358,10 +1344,13 @@
         font-weight: 700;
         letter-spacing: 2px;
         color: #ffffff;
-        text-transform: uppercase;
         text-shadow: 0 3px 10px rgba(0, 0, 0, 0.7);
         white-space: nowrap;
         overflow: hidden;
+      }
+      .ct-proj-strip.chase-mode {
+        font-size: 52px;
+        letter-spacing: 1.2px;
       }
 
       .ct-bowl-lw {
@@ -1389,7 +1378,6 @@
         font-weight: 900;
         color: #ffffff;
         text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-        text-transform: uppercase;
       }
       .ct-bwl-grid {
         display: grid;
@@ -1447,12 +1435,10 @@
         font-size: 34px;
         font-weight: 900;
         color: #ffffff;
-        text-transform: uppercase;
         white-space: nowrap;
         overflow: hidden;
       }
 
-      /* RIGHT SIDE: SINGLE-LINE CRR/RRR + COMPACT LIVE STADIUM CAM */
       .ct-right {
         display: grid;
         grid-template-rows: 86px 1fr;
@@ -1530,7 +1516,6 @@
         font-weight: 700;
         color: #ffffff;
         letter-spacing: 2.5px;
-        text-transform: uppercase;
         line-height: 0.85;
         text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
       }
@@ -1664,7 +1649,6 @@
         font-size: 72px;
         font-weight: 900;
         color: #ffffff;
-        text-transform: uppercase;
         line-height: 0.94;
         letter-spacing: 1.5px;
         white-space: nowrap;
@@ -1677,7 +1661,6 @@
         font-weight: 900;
         color: #fde047;
         margin-top: 4px;
-        text-transform: uppercase;
         letter-spacing: 2px;
         white-space: nowrap;
         overflow: hidden;
@@ -1708,7 +1691,6 @@
         font-size: 40px;
         font-weight: 900;
         color: #cbd5e1;
-        text-transform: uppercase;
         letter-spacing: 1.5px;
         white-space: nowrap;
       }
@@ -1811,7 +1793,6 @@
         font-size: 19px;
         padding: 7px 5px;
         text-align: right;
-        text-transform: uppercase;
       }
       .ph-table th:first-child,
       .ph-table td:first-child {
@@ -1857,7 +1838,6 @@
         border-bottom: 1.5px solid rgba(255, 255, 255, 0.14);
         font-size: 28px;
         font-weight: 900;
-        text-transform: uppercase;
       }
       .comp-row:last-child {
         border-bottom: none;
@@ -1872,7 +1852,164 @@
         padding: 6px 12px;
         font-size: 22px;
         font-weight: 900;
-        text-transform: uppercase;
+      }
+
+      /* ================= POINTS TABLE & KEY STATS SLIDE ================= */
+      .pt-layout {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 1.45fr 0.75fr;
+        gap: 18px;
+        padding: 14px 22px;
+        overflow: hidden;
+      }
+      .pt-table-card {
+        background: rgba(0, 0, 0, 0.54);
+        border: 3px solid #f97316;
+        border-radius: 18px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .pt-table {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+      .pt-table thead th {
+        background: linear-gradient(90deg, #c2410c, #f97316);
+        color: #ffffff;
+        font-family: "Rajdhani", sans-serif;
+        font-size: 26px;
+        font-weight: 900;
+        padding: 10px 8px;
+        text-align: center;
+        letter-spacing: 1.5px;
+      }
+      .pt-table thead th:first-child {
+        text-align: left;
+        padding-left: 18px;
+        width: 38%;
+      }
+      .pt-table tbody tr {
+        border-bottom: 2px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .pt-table tbody tr:nth-child(even) {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .pt-table tbody tr.pt-top4 {
+        border-left: 8px solid #4ade80;
+      }
+      .pt-table tbody td {
+        padding: 10px 8px;
+        text-align: center;
+        font-family: "Teko", sans-serif;
+        font-size: 46px;
+        font-weight: 700;
+        line-height: 0.9;
+        color: #f8fafc;
+        white-space: nowrap;
+      }
+      .pt-table tbody td:first-child {
+        text-align: left;
+        padding-left: 16px;
+        font-family: "Outfit", sans-serif;
+        font-size: 29px;
+        font-weight: 900;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pt-team-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+      .pt-team-logo {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        object-fit: contain;
+        background: rgba(255, 255, 255, 0.12);
+        padding: 3px;
+        flex-shrink: 0;
+      }
+      .pt-pts-cell {
+        color: #fde047 !important;
+        font-size: 54px !important;
+      }
+      .pt-nrr-pos {
+        color: #4ade80 !important;
+      }
+      .pt-nrr-neg {
+        color: #f87171 !important;
+      }
+
+      .pt-stats-col {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .pt-stat-card {
+        flex: 1;
+        min-height: 0;
+        background: rgba(0, 0, 0, 0.56);
+        border: 3px solid #38bdf8;
+        border-left: 10px solid #f97316;
+        border-radius: 16px;
+        padding: 10px 18px;
+        display: grid;
+        grid-template-columns: 110px 1fr auto;
+        align-items: center;
+        gap: 14px;
+        overflow: hidden;
+      }
+      .pt-stat-face {
+        width: 106px;
+        height: 106px;
+        border-radius: 14px;
+        object-fit: cover;
+        border: 3px solid #fde047;
+        background: #0f172a;
+        flex-shrink: 0;
+      }
+      .pt-stat-tag {
+        font-family: "Rajdhani", sans-serif;
+        font-size: 22px;
+        font-weight: 900;
+        color: #38bdf8;
+        letter-spacing: 2px;
+      }
+      .pt-stat-name {
+        font-size: 34px;
+        font-weight: 900;
+        color: #ffffff;
+        line-height: 1.05;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pt-stat-team {
+        font-size: 21px;
+        font-weight: 800;
+        color: #fde047;
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pt-stat-val {
+        font-family: "Teko", sans-serif;
+        font-size: 88px;
+        font-weight: 700;
+        color: #fde047;
+        line-height: 0.78;
+        text-align: right;
       }
 
       .pship-full {
@@ -1954,7 +2091,6 @@
         letter-spacing: 2px;
         color: #fef08a;
         transform: skewX(10deg);
-        text-transform: uppercase;
       }
       .ev-FOUR {
         background: linear-gradient(135deg, #0369a1, #2563eb, #0284c7);
@@ -2012,7 +2148,6 @@
         .event-text.ev-xxlong {
           font-size: 28px;
         }
-
         .sub-bar {
           grid-template-columns: 230px 1fr 320px;
           padding: 0 16px;
@@ -2110,41 +2245,17 @@
           padding: 2px 8px 0;
         }
         .ct-t2-stat {
-          font-size: 74px;
-        }
-        .ct-t2-score-row {
-          display: flex;
-          align-items: baseline;
-          justify-content: flex-end;
-          gap: 10px;
-          margin-top: 2px;
+          font-size: 70px;
         }
         .ct-t2-ov {
-          display: none;
-          background: rgba(0, 0, 0, 0.5);
-          border: 2px solid #fde047;
-          padding: 2px 10px 0;
-          border-radius: 8px;
-          font-size: 40px;
-          font-weight: 700;
-          line-height: 0.9;
-          color: #fde047;
-          white-space: nowrap;
+          font-size: 30px;
+          padding: 1px 7px 0;
         }
         .ct-t2-target {
-          display: none;
-          margin-top: 3px;
-          font-family: "Rajdhani", sans-serif;
-          font-size: 26px;
-          font-weight: 900;
-          letter-spacing: 1.5px;
-          color: #fde047;
-          text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
-          white-space: nowrap;
+          font-size: 22px;
         }
         .ct-proj-strip.chase-mode {
-          font-size: 52px;
-          letter-spacing: 1.2px;
+          font-size: 42px;
         }
         .ct-ev-txt {
           font-size: 92px;
@@ -2277,6 +2388,20 @@
           grid-template-columns: 1fr;
           grid-template-rows: 1fr 1fr;
         }
+        .pt-layout {
+          grid-template-columns: 1fr;
+          grid-template-rows: 1.25fr 0.75fr;
+        }
+        .pt-table tbody td {
+          font-size: 38px;
+          padding: 8px 4px;
+        }
+        .pt-table tbody td:first-child {
+          font-size: 24px;
+        }
+        .pt-stat-val {
+          font-size: 68px;
+        }
         .pship-full {
           grid-template-columns: 1fr;
           grid-template-rows: 1fr 360px 1fr;
@@ -2363,12 +2488,7 @@
               </div>
               <div class="proj-main num" id="proj-main">--</div>
               <div
-                style="
-                  font-size: 18px;
-                  font-weight: 900;
-                  color: #e2e8f0;
-                  text-transform: uppercase;
-                "
+                style="font-size: 18px; font-weight: 900; color: #e2e8f0"
                 id="proj-sub"
               >
                 AT CURRENT RUN RATE
@@ -2848,7 +2968,6 @@
               style="
                 font-size: 48px;
                 font-weight: 900;
-                text-transform: uppercase;
                 line-height: 1.05;
                 white-space: nowrap;
                 overflow: hidden;
@@ -2917,7 +3036,6 @@
               style="
                 font-size: 48px;
                 font-weight: 900;
-                text-transform: uppercase;
                 line-height: 1.05;
                 white-space: nowrap;
                 overflow: hidden;
@@ -3013,7 +3131,6 @@
                     font-size: 48px;
                     font-weight: 900;
                     line-height: 1;
-                    text-transform: uppercase;
                     margin-top: 4px;
                     white-space: nowrap;
                     overflow: hidden;
@@ -3443,7 +3560,6 @@
                   font-size: 26px;
                   font-weight: 900;
                   color: #4ade80;
-                  text-transform: uppercase;
                   white-space: nowrap;
                   overflow: hidden;
                   text-overflow: ellipsis;
@@ -3453,6 +3569,37 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. FULL-SCREEN POINTS TABLE & KEY STATS -->
+    <div id="popup-points_table" class="popup-backdrop">
+      <div class="popup-box fs-slide">
+        <div class="fs-banner">
+          <div id="pt-title" class="fs-banner-title">
+            POINTS TABLE &amp; KEY STATS
+          </div>
+          <div id="pt-sub" class="fs-banner-sub">TOURNAMENT STANDINGS</div>
+        </div>
+        <div class="pt-layout">
+          <div class="pt-table-card">
+            <table class="pt-table">
+              <thead id="pt-head">
+                <tr>
+                  <th>TEAM</th>
+                  <th>P</th>
+                  <th>W</th>
+                  <th>L</th>
+                  <th>NR</th>
+                  <th>NRR</th>
+                  <th>PTS</th>
+                </tr>
+              </thead>
+              <tbody id="pt-body"></tbody>
+            </table>
+          </div>
+          <div class="pt-stats-col" id="pt-key-stats"></div>
         </div>
       </div>
     </div>
@@ -3491,18 +3638,12 @@
               font-weight: 900;
               margin: 24px 0;
               color: #ffffff;
-              text-transform: uppercase;
               line-height: 1.12;
             "
           ></div>
           <div
             id="pred-wp"
-            style="
-              font-size: 44px;
-              font-weight: 900;
-              color: #fde047;
-              text-transform: uppercase;
-            "
+            style="font-size: 44px; font-weight: 900; color: #fde047"
           ></div>
         </div>
       </div>
@@ -4417,17 +4558,24 @@
           .classList.toggle("ct-hidden", mode !== "wagon");
       }
 
+      // let ctBannerLockUntil = 0;
+      let lastCricAction = "";
+
       function flashCricBatterRow(
         rowIdx,
         cssCls,
         htmlContent,
-        durationMs = 3500,
+        durationMs = 4500,
       ) {
         const b0 = document.getElementById("ct-b0-banner"),
           b1 = document.getElementById("ct-b1-banner");
+        gsap.killTweensOf(b0);
+        gsap.killTweensOf(b1);
         [b0, b1].forEach((el) => {
           el.style.display = "none";
+          el.style.opacity = 1;
         });
+
         const target = rowIdx === 1 ? b1 : b0;
         target.className = `ct-row-banner ${cssCls}`;
         target.innerHTML = htmlContent;
@@ -4435,12 +4583,12 @@
         gsap.fromTo(
           target,
           { scaleX: 0.25, opacity: 0 },
-          { scaleX: 1, opacity: 1, duration: 0.3, ease: "expo.out" },
+          { scaleX: 1, opacity: 1, duration: 0.32, ease: "expo.out" },
         );
         const t = setTimeout(() => {
           gsap.to(target, {
             opacity: 0,
-            duration: 0.28,
+            duration: 0.35,
             onComplete: () => {
               target.style.display = "none";
               target.style.opacity = 1;
@@ -4487,14 +4635,24 @@
           action === "DOT" ||
           (runs === 0 && !isWkt && action !== "WIDE" && action !== "NOBALL");
         const isMajor = isFour || isSix || isWkt;
+        const normKey = isFour
+          ? "FOUR"
+          : isSix
+            ? "SIX"
+            : isWkt
+              ? "WICKET"
+              : action;
 
-        // Do not let minor DOT/BALL_LIVE updates interrupt an active 4 / 6 / WICKET banner
-        if (!isMajor && Date.now() < ctBannerLockUntil) return;
+        // Block minor events AND duplicate same-ball FOUR/SIX triggers while banner is active
+        if (Date.now() < ctBannerLockUntil) {
+          if (!isMajor || normKey === lastCricAction) return;
+        }
 
         ctTimers.forEach(clearTimeout);
         ctTimers = [];
         ctSeqActive = true;
-        if (isMajor) ctBannerLockUntil = Date.now() + 11500;
+        lastCricAction = normKey;
+        if (isMajor) ctBannerLockUntil = Date.now() + 15500;
 
         // Step 1: BALL + Live Stadium Run-up
         showCricVisual("stadium");
@@ -4542,14 +4700,14 @@
                 y2 = 210 + radLen * Math.sin(rad);
               const col = isSix ? "#fde047" : isFour ? "#38bdf8" : "#ffffff";
               document.getElementById("ct-ww-shots").innerHTML = `
-              <line x1="210" y1="210" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="10" stroke-linecap="round" />
-              <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="12" fill="${col}" stroke="#090d16" stroke-width="3" />
-            `;
+                <line x1="210" y1="210" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="10" stroke-linecap="round" />
+                <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="12" fill="${col}" stroke="#090d16" stroke-width="3" />
+              `;
             }
           }, 1000),
         );
 
-        // Step 3: Extended Outcome Hold — 4 RUNS (2.2s) -> 4444444 (7.5s) | 6 RUNS (2.2s) -> 6666666 (7.5s)
+        // Step 3: Extended Outcome Hold — 4 RUNS (2.2s) -> 4444444 (11s) | 6 RUNS (2.2s) -> 6666666 (11s)
         ctTimers.push(
           setTimeout(() => {
             if (isWkt) {
@@ -4558,37 +4716,37 @@
                 ctStrikerIdx,
                 "ct-rev-wkt",
                 "WICKET • OUT!",
-                6500,
+                9000,
               );
             } else if (isFour) {
               setCricCenterEvent("4", "c4", false);
-              flashCricBatterRow(ctStrikerIdx, "ct-rev-run", "4 RUNS", 2150);
+              flashCricBatterRow(ctStrikerIdx, "ct-rev-run", "4 RUNS", 2200);
               ctTimers.push(
                 setTimeout(() => {
                   flashCricBatterRow(
                     ctStrikerIdx,
                     "ct-rev-4",
-                    '<span class="ct-rep-track">444444444444444444444444444444</span>',
-                    7500,
+                    '<span class="ct-rep-track">4444444444444444444444444444444444444444</span>',
+                    11000,
                   );
-                }, 2200),
+                }, 2250),
               );
             } else if (isSix) {
               setCricCenterEvent("6", "c6", false);
-              flashCricBatterRow(ctStrikerIdx, "ct-rev-run", "6 RUNS", 2150);
+              flashCricBatterRow(ctStrikerIdx, "ct-rev-run", "6 RUNS", 2200);
               ctTimers.push(
                 setTimeout(() => {
                   flashCricBatterRow(
                     ctStrikerIdx,
                     "ct-rev-6",
-                    '<span class="ct-rep-track">666666666666666666666666666666</span>',
-                    7500,
+                    '<span class="ct-rep-track">6666666666666666666666666666666666666666</span>',
+                    11000,
                   );
-                }, 2200),
+                }, 2250),
               );
             } else if (isDot) {
               setCricCenterEvent("0", "", false);
-              flashCricBatterRow(ctStrikerIdx, "ct-rev-dot", "0 RUN", 4000);
+              flashCricBatterRow(ctStrikerIdx, "ct-rev-dot", "0 RUN", 4500);
             } else {
               const r = runs || 1;
               setCricCenterEvent(String(r), "", false);
@@ -4596,156 +4754,25 @@
                 ctStrikerIdx,
                 "ct-rev-run",
                 `${r} RUN${r > 1 ? "S" : ""}`,
-                4200,
+                4800,
               );
             }
           }, 2000),
         );
 
-        // Step 4: Return to Live Stadium Preview after full animation finishes
+        // Step 4: Return to Live Stadium Preview after full 11s banner completes
         ctTimers.push(
           setTimeout(
             () => {
               showCricVisual("stadium");
               ctSeqActive = false;
               ctBannerLockUntil = 0;
+              lastCricAction = "";
             },
-            isMajor ? 12000 : 7500,
+            isMajor ? 15600 : 7500,
           ),
         );
       }
-      ctTimers.forEach(clearTimeout);
-      ctTimers = [];
-      ctSeqActive = true;
-
-      const isFour = action === "FOUR" || runs === 4;
-      const isSix = action === "SIX" || runs >= 6;
-      const isWkt = [
-        "WICKET",
-        "BOWLED",
-        "CAUGHT",
-        "HIT_WICKET",
-        "LBW",
-        "RUN_OUT",
-        "STUMPED",
-      ].includes(action);
-      const isDot =
-        action === "DOT" ||
-        (runs === 0 && !isWkt && action !== "WIDE" && action !== "NOBALL");
-
-      // Step 1: BALL + Live Stadium Run-up
-      showCricVisual("stadium");
-      CricStadium.trigger(
-        action,
-        isFour
-          ? "CRACKING FOUR!"
-          : isSix
-            ? "MAXIMUM SIX!"
-            : isWkt
-              ? "WICKET!"
-              : "LIVE BALL",
-        angle,
-      );
-      setCricCenterEvent("BALL", "med", true);
-
-      const spdMatch = String(latestState?.match?.commentary || "").match(
-        /(\d{2,3}(?:\.\d)?)\s*(?:km\/h|kph|kmph)/i,
-      );
-      const spdEl = document.getElementById("ct-speed-flash");
-      if (spdMatch) {
-        document.getElementById("ct-speed-val").textContent =
-          `${spdMatch[1]} km/h`;
-        spdEl.style.display = "flex";
-        ctTimers.push(
-          setTimeout(() => {
-            spdEl.style.display = "none";
-          }, 2200),
-        );
-      } else {
-        spdEl.style.display = "none";
-      }
-
-      // Step 2: BALL IN AIR + Wagon Wheel Shot Zone
-      ctTimers.push(
-        setTimeout(() => {
-          setCricCenterEvent("BALL IN AIR", "cAir", true);
-          if (!isDot && !isWkt) {
-            showCricVisual("wagon");
-            document.getElementById("ct-ww-zone").textContent =
-              getZoneName(angle);
-            const rad = (angle - 90) * (Math.PI / 180);
-            const radLen = isSix ? 196 : isFour ? 190 : 128;
-            const x2 = 210 + radLen * Math.cos(rad),
-              y2 = 210 + radLen * Math.sin(rad);
-            const col = isSix ? "#fde047" : isFour ? "#38bdf8" : "#ffffff";
-            document.getElementById("ct-ww-shots").innerHTML = `
-              <line x1="210" y1="210" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="10" stroke-linecap="round" />
-              <circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="12" fill="${col}" stroke="#090d16" stroke-width="3" />
-            `;
-          }
-        }, 1100),
-      );
-
-      // Step 3: Extended Outcome Hold (RUNS -> 4444444 / 6666666)
-      ctTimers.push(
-        setTimeout(() => {
-          if (isWkt) {
-            setCricCenterEvent("OUT!", "cW", false);
-            flashCricBatterRow(
-              ctStrikerIdx,
-              "ct-rev-wkt",
-              "WICKET • OUT!",
-              5000,
-            );
-          } else if (isFour) {
-            setCricCenterEvent("4", "c4", false);
-            flashCricBatterRow(ctStrikerIdx, "ct-rev-run", "4 RUNS", 1750);
-            ctTimers.push(
-              setTimeout(() => {
-                flashCricBatterRow(
-                  ctStrikerIdx,
-                  "ct-rev-4",
-                  '<span class="ct-rep-track">444444444444444444444444</span>',
-                  4500,
-                );
-              }, 1800),
-            );
-          } else if (isSix) {
-            setCricCenterEvent("6", "c6", false);
-            flashCricBatterRow(ctStrikerIdx, "ct-rev-run", "6 RUNS", 1750);
-            ctTimers.push(
-              setTimeout(() => {
-                flashCricBatterRow(
-                  ctStrikerIdx,
-                  "ct-rev-6",
-                  '<span class="ct-rep-track">666666666666666666666666</span>',
-                  4500,
-                );
-              }, 1800),
-            );
-          } else if (isDot) {
-            setCricCenterEvent("0", "", false);
-            flashCricBatterRow(ctStrikerIdx, "ct-rev-dot", "0 RUN", 3500);
-          } else {
-            const r = runs || 1;
-            setCricCenterEvent(String(r), "", false);
-            flashCricBatterRow(
-              ctStrikerIdx,
-              "ct-rev-run",
-              `${r} RUN${r > 1 ? "S" : ""}`,
-              3500,
-            );
-          }
-        }, 2200),
-      );
-
-      // Step 4: Return to Stadium Preview
-      ctTimers.push(
-        setTimeout(() => {
-          showCricVisual("stadium");
-          ctSeqActive = false;
-        }, 8800),
-      );
 
       function parseFirstInningsInfo(m, oppScoreTxt = "") {
         const raw = String(oppScoreTxt || "").trim();
@@ -4758,7 +4785,6 @@
         const overs = ovMatch ? ovMatch[1] : "";
         const target = runs + 1;
 
-        // Detect total match overs (T10 = 10, T20 = 20, ODI = 50)
         const titleStr = `${m.title || ""} ${m.status || ""}`;
         let maxOvers = 20;
         if (/odi|one day|50/i.test(titleStr)) maxOvers = 50;
@@ -4807,7 +4833,6 @@
         el.classList.remove("chase-mode");
 
         if (chase) {
-          // 2nd Innings: Alternate Chase Equation (Target + Scored + Remaining + Overs) with Win Chance
           if (ctStripToggle === 1 && wp) {
             nextTxt = `WIN CHANCE — ${wp.team1}: ${wp.team1Pct}  •  ${wp.team2}: ${wp.team2Pct}`;
           } else {
@@ -5490,6 +5515,7 @@
           "cric_live",
           "partnership",
           "player",
+          "points_table",
           "player_history",
           "innings_summary",
           "prediction",
@@ -5607,7 +5633,6 @@
         const photoCache = state.playerPhotos || {};
         const mi = state.matchInfo || {};
 
-        // Portrait-safe Wagon Wheel visibility toggle
         const wwEl = document.getElementById("ww-widget");
         const sideEl = document.getElementById("visual-sidebar");
         if (wwEl && sideEl) {
@@ -5766,7 +5791,7 @@
           .map(
             (r) => `
           <tr class="${r.isBatting || r.onStrike ? "active-row" : ""}">
-            <td style="text-transform:uppercase;">${cleanPlayerName(r.name)}${r.isBatting || r.onStrike ? "*" : ""}</td>
+            <td>${cleanPlayerName(r.name)}${r.isBatting || r.onStrike ? "*" : ""}</td>
             <td style="color:#fde047;">${r.runs}</td><td>${r.balls}</td>
             <td>${r.fours || 0}</td><td>${r.sixes || 0}</td><td>${r.sr || "0.00"}</td>
           </tr>
@@ -5782,10 +5807,10 @@
           <div style="padding:12px 14px; display:flex; flex-direction:column; justify-content:space-between; min-width:0;">
             <div class="tech loop-heading" style="font-size:21px;">⚾ BOWLER</div>
             <div class="bowler-nameplate">
-              <div style="font-size:${bwlSize}px; font-weight:900; line-height:1.05; text-transform:uppercase; word-break:break-word; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${bwlName}</div>
+              <div style="font-size:${bwlSize}px; font-weight:900; line-height:1.05; word-break:break-word; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">${bwlName}</div>
             </div>
             <div class="num" style="font-size:72px; font-weight:700; color:#fde047; line-height:0.78;">${bwl.figures || "0-0 (0.0)"}</div>
-            <div style="font-size:23px; font-weight:900; color:#ffffff; text-transform:uppercase;">ECON: ${bwl.econ || "--"}</div>
+            <div style="font-size:23px; font-weight:900; color:#ffffff;">ECON: ${bwl.econ || "--"}</div>
           </div>
         `;
 
@@ -5795,7 +5820,7 @@
               .map(
                 (bw) => `
               <tr>
-                <td style="text-transform:uppercase;">${cleanPlayerName(bw.name)}</td><td>${bw.overs}</td><td>${bw.maidens}</td>
+                <td>${cleanPlayerName(bw.name)}</td><td>${bw.overs}</td><td>${bw.maidens}</td>
                 <td>${bw.runs}</td><td style="color:#fde047;">${bw.wickets}</td><td>${bw.econ}</td>
               </tr>
             `,
@@ -5838,32 +5863,34 @@
         document.getElementById("ct-t1-score").textContent = scoreStr;
         document.getElementById("ct-t1-ov").textContent = cleanOvers;
         document.getElementById("ct-t1-flag").src = t1FlagSrc;
+
         window.__lastOppScoreTxt = oppScoreTxt;
-      const chaseInfo = parseFirstInningsInfo(m, oppScoreTxt);
-      document.getElementById('ct-t2-name').textContent = oppCode;
-      document.getElementById('ct-t2-flag').src = t2FlagSrc;
+        const chaseInfo = parseFirstInningsInfo(m, oppScoreTxt);
+        document.getElementById("ct-t2-name").textContent = oppCode;
+        document.getElementById("ct-t2-flag").src = t2FlagSrc;
 
-      const ctT2ScoreEl = document.getElementById('ct-t2-score');
-      const ctT2OvEl = document.getElementById('ct-t2-ov');
-      const ctT2TargetEl = document.getElementById('ct-t2-target');
+        const ctT2ScoreEl = document.getElementById("ct-t2-score");
+        const ctT2OvEl = document.getElementById("ct-t2-ov");
+        const ctT2TargetEl = document.getElementById("ct-t2-target");
 
-      if (chaseInfo) {
-        ctT2ScoreEl.textContent = chaseInfo.scoreOnly;
-        ctT2ScoreEl.style.fontSize = '98px';
-        if (chaseInfo.overs) {
-          ctT2OvEl.textContent = chaseInfo.overs;
-          ctT2OvEl.style.display = 'inline-block';
+        if (chaseInfo) {
+          ctT2ScoreEl.textContent = chaseInfo.scoreOnly;
+          ctT2ScoreEl.style.fontSize = "98px";
+          if (chaseInfo.overs) {
+            ctT2OvEl.textContent = chaseInfo.overs;
+            ctT2OvEl.style.display = "inline-block";
+          } else {
+            ctT2OvEl.style.display = "none";
+          }
+          ctT2TargetEl.textContent = `TARGET: ${chaseInfo.target}`;
+          ctT2TargetEl.style.display = "block";
         } else {
-          ctT2OvEl.style.display = 'none';
+          ctT2ScoreEl.textContent = oppScoreTxt;
+          ctT2ScoreEl.style.fontSize =
+            oppScoreTxt.length > 8 ? "78px" : "108px";
+          ctT2OvEl.style.display = "none";
+          ctT2TargetEl.style.display = "none";
         }
-        ctT2TargetEl.textContent = `TARGET: ${chaseInfo.target}`;
-        ctT2TargetEl.style.display = 'block';
-      } else {
-        ctT2ScoreEl.textContent = oppScoreTxt;
-        ctT2ScoreEl.style.fontSize = oppScoreTxt.length > 8 ? '78px' : '108px';
-        ctT2OvEl.style.display = 'none';
-        ctT2TargetEl.style.display = 'none';
-      }
 
         if (!ctSeqActive) {
           const cCls =
@@ -6126,7 +6153,7 @@
                        (f) => `
                      <div class="ph-form-chip">
                        <div class="num" style="font-size:52px; font-weight:700; color:#ffffff; line-height:0.82;">${f.score}</div>
-                       <div style="font-size:17px; font-weight:900; color:#fde047; margin-top:4px; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.vs}</div>
+                       <div style="font-size:17px; font-weight:900; color:#fde047; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.vs}</div>
                      </div>
                    `,
                      )
@@ -6143,7 +6170,7 @@
                        (f) => `
                      <div class="ph-form-chip" style="border-left-color:#38bdf8;">
                        <div class="num" style="font-size:52px; font-weight:700; color:#ffffff; line-height:0.82;">${f.fig}</div>
-                       <div style="font-size:17px; font-weight:900; color:#93c5fd; margin-top:4px; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.vs}</div>
+                       <div style="font-size:17px; font-weight:900; color:#93c5fd; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${f.vs}</div>
                      </div>
                    `,
                      )
@@ -6524,7 +6551,7 @@
               .map(
                 (tf) => `
               <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
-                <span style="font-size:32px; font-weight:900; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tf.team}</span>
+                <span style="font-size:32px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tf.team}</span>
                 <div style="display:flex; gap:10px; flex-shrink:0;">
                   ${tf.results
                     .map(
@@ -6539,6 +6566,77 @@
               )
               .join("")
           : `<div style="font-size:28px; color:#94a3b8; font-weight:800;">${m.battingTeam} VS ${oppCode}</div>`;
+
+        // ================= 9. POINTS TABLE & KEY STATS =================
+        const pt = state.pointsTable || {};
+        document.getElementById("pt-title").textContent =
+          pt.seriesTitle || `${m.title || "TOURNAMENT"} — POINTS TABLE`;
+        document.getElementById("pt-sub").textContent = pt.rows?.length
+          ? `${pt.rows.length} TEAMS • LIVE STANDINGS`
+          : "OPEN CREX POINTS TABLE TAB TO SYNC";
+
+        if (pt.headers?.length) {
+          document.getElementById("pt-head").innerHTML =
+            `<tr>${pt.headers.map((h) => `<th>${h}</th>`).join("")}</tr>`;
+        }
+
+        const nrrIdx = (pt.headers || []).findIndex((h) => /NRR/i.test(h)) - 1;
+        const ptsIdx = (pt.headers || []).findIndex((h) => /PTS/i.test(h)) - 1;
+
+        document.getElementById("pt-body").innerHTML = pt.rows?.length
+          ? pt.rows
+              .slice(0, 10)
+              .map(
+                (r, idx) => `
+              <tr class="${idx < 4 ? "pt-top4" : ""}">
+                <td>
+                  <div class="pt-team-cell">
+                    ${r.logo ? `<img class="pt-team-logo" src="${r.logo}" referrerpolicy="no-referrer" />` : ""}
+                    <span style="overflow:hidden; text-overflow:ellipsis;">${r.team}</span>
+                  </div>
+                </td>
+                ${(r.vals || [])
+                  .map((v, vi) => {
+                    const isPts = vi === ptsIdx || vi === r.vals.length - 1;
+                    const isNrr = vi === nrrIdx;
+                    const cls = isPts
+                      ? "pt-pts-cell"
+                      : isNrr && String(v).startsWith("+")
+                        ? "pt-nrr-pos"
+                        : isNrr && String(v).startsWith("-")
+                          ? "pt-nrr-neg"
+                          : "";
+                    return `<td class="${cls}">${v}</td>`;
+                  })
+                  .join("")}
+              </tr>
+            `,
+              )
+              .join("")
+          : `<tr><td colspan="8" style="padding:80px 20px; text-align:center; font-family:'Rajdhani',sans-serif; font-size:34px; color:#fde047;">CREX PAR "POINTS TABLE" TAB OPEN KARO — DATA AUTO-SYNC HO JAYEGA</td></tr>`;
+
+        document.getElementById("pt-key-stats").innerHTML = pt.keyStats?.length
+          ? pt.keyStats
+              .slice(0, 4)
+              .map(
+                (ks) => `
+              <div class="pt-stat-card">
+                ${
+                  ks.photo
+                    ? `<img class="pt-stat-face" src="${ks.photo}" referrerpolicy="no-referrer" />`
+                    : `<div class="pt-stat-face" style="display:flex;align-items:center;justify-content:center;font-size:44px;">🏆</div>`
+                }
+                <div style="min-width:0;">
+                  <div class="pt-stat-tag">${ks.title}</div>
+                  <div class="pt-stat-name">${ks.name}</div>
+                  <div class="pt-stat-team">${ks.team || "TOURNAMENT LEADER"}</div>
+                </div>
+                <div class="pt-stat-val">${ks.value}</div>
+              </div>
+            `,
+              )
+              .join("")
+          : `<div class="pt-stat-card" style="grid-template-columns:1fr; text-align:center; font-size:28px; color:#cbd5e1; font-weight:900;">KEY STATS SYNCING...</div>`;
 
         // ================= 8. PREDICTION =================
         document.getElementById("pred-title").textContent =
